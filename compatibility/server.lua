@@ -111,6 +111,29 @@ function CompatibilityFuncs.CreateBasePlayerStatus(plyId)
     return {}
 end
 
+-- ESX 1.16+ changes statuses server-side (ox_inventory items, esx_basicneeds, admin heals)
+-- Local events only, so clients can't trigger them
+---@param plyId PlayerId
+---@param name string
+---@param value number @ ESX scale, 0 to 1000000
+AddEventHandler("esx_status:set", function(plyId, name, value)
+    if (type(plyId) ~= "number" or type(value) ~= "number") then return end
+    if (not existingESXStatuses[name]) then Z.debug("Attempting to set invalid status:", name) return end
+
+    SetStatusValue(plyId, {name}, value / 10000)
+end)
+
+-- ESX 1.16 has no server remove event, negative values are sent through add
+---@param plyId PlayerId
+---@param name string
+---@param value number @ ESX scale, negative to remove
+AddEventHandler("esx_status:add", function(plyId, name, value)
+    if (type(plyId) ~= "number" or type(value) ~= "number") then return end
+    if (not existingESXStatuses[name]) then Z.debug("Attempting to add invalid status:", name) return end
+
+    AutoToStatus(plyId, {name}, value / 10000)
+end)
+
 RegisterNetEvent("esx_status:getStatus", function(target, name, cb)
     local status = convertStatus(target, name)
 
