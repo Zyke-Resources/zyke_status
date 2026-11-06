@@ -2,7 +2,7 @@ Config.Status.high = {
     -- Base (fallback for unknown drug highs): light altered perception with moderate impairment at high values
     ["base"] = {
         value = {
-            drain = 0.03,
+            drain = 108.0,
         },
         effect = {
             {threshold = 15.0, screenEffect = {value = "Dax_TripBlend01", intensity = 0.5}},
@@ -15,7 +15,7 @@ Config.Status.high = {
     -- THC: cannabis high with altered senses, relaxation, coordination loss, and paranoia at high values
     ["thc"] = {
         value = {
-            drain = 0.05,
+            drain = 180.0,
         },
         effect = {
             {threshold = 10.0, screenEffect = {value = "glasses_yellow", intensity = 0.6}},
@@ -30,7 +30,7 @@ Config.Status.high = {
     -- Synthetic cannabinoids: spice/K2 style high with harsher panic, psychosis, and health danger
     ["synthetic_cannabinoid"] = {
         value = {
-            drain = 0.06,
+            drain = 216.0,
         },
         effect = {
             {threshold = 10.0, screenEffect = {value = "MP_Arena_theme_storm", intensity = 0.8}},
@@ -45,7 +45,7 @@ Config.Status.high = {
     -- Nicotine: short stimulant buzz that becomes dizzy and nauseating when stacked
     ["nicotine"] = {
         value = {
-            drain = 0.07,
+            drain = 252.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "NG_filmic15", intensity = 0.45}, movementSpeed = 1.02},
@@ -59,7 +59,7 @@ Config.Status.high = {
     -- Cocaine: stimulant high with energy, sensory intensity, anxiety, paranoia, and cardiac danger
     ["cocaine"] = {
         value = {
-            drain = 0.08,
+            drain = 288.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "DanceIntensity02", intensity = 0.6}, movementSpeed = 1.08},
@@ -74,7 +74,7 @@ Config.Status.high = {
     -- Crack: shorter and harsher cocaine high with quicker danger escalation
     ["crack"] = {
         value = {
-            drain = 0.12,
+            drain = 432.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "DaxTrip03", intensity = 0.8}, movementSpeed = 1.12},
@@ -89,7 +89,7 @@ Config.Status.high = {
     -- Meth: long stimulant high with restlessness, paranoia, hallucinations, and body strain
     ["meth"] = {
         value = {
-            drain = 0.04,
+            drain = 144.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "DaxTrip03", intensity = 0.6}, movementSpeed = 1.08},
@@ -104,7 +104,7 @@ Config.Status.high = {
     -- Amphetamine: speed/amphetamine high with energy, focus, jitter, and high-dose strain
     ["amphetamine"] = {
         value = {
-            drain = 0.06,
+            drain = 216.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "DanceIntensity02", intensity = 0.5}, movementSpeed = 1.05},
@@ -118,7 +118,7 @@ Config.Status.high = {
     -- MDMA: empathogenic stimulant high with euphoria, sensory intensity, and overheating danger
     ["mdma"] = {
         value = {
-            drain = 0.04,
+            drain = 144.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "DanceIntensity02", intensity = 0.6}, movementSpeed = 1.03},
@@ -133,7 +133,7 @@ Config.Status.high = {
     -- LSD: psychedelic high focused on hallucination, time distortion, and loss of control
     ["lsd"] = {
         value = {
-            drain = 0.02,
+            drain = 72.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "DaxTrip03", intensity = 0.8}},
@@ -147,7 +147,7 @@ Config.Status.high = {
     -- Psilocybin: mushroom high with softer visual distortion and anxiety at high values
     ["psilocybin"] = {
         value = {
-            drain = 0.025,
+            drain = 90.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "Dax_TripBlend01", intensity = 0.7}},
@@ -161,7 +161,7 @@ Config.Status.high = {
     -- DMT: very short, intense psychedelic high with extreme visual distortion
     ["dmt"] = {
         value = {
-            drain = 0.25,
+            drain = 900.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "DaxTrip03", intensity = 1.0}},
@@ -175,7 +175,7 @@ Config.Status.high = {
     -- Salvia: short dissociative psychedelic high with abrupt disorientation
     ["salvia"] = {
         value = {
-            drain = 0.2,
+            drain = 720.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "ArenaEMP_Blend", intensity = 0.8}},
@@ -188,7 +188,7 @@ Config.Status.high = {
     -- Ketamine: dissociative high with detachment, heavy motor impairment, and k-hole danger
     ["ketamine"] = {
         value = {
-            drain = 0.05,
+            drain = 180.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "phone_cam11", intensity = 0.6}},
@@ -202,7 +202,7 @@ Config.Status.high = {
     -- PCP: dissociative high with strength/agitation, paranoia, and dangerous behavior at high values
     ["pcp"] = {
         value = {
-            drain = 0.04,
+            drain = 144.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "BikerFilter", intensity = 0.6}, strength = 1.1},
@@ -216,7 +216,7 @@ Config.Status.high = {
     -- N2O: whippet/nitrous high with fast dizziness and dangerous oxygen-loss escalation
     ["n2o"] = {
         value = {
-            drain = 1.0,
+            drain = 3600.0,
         },
         effect = {
             {threshold = 10.0, screenEffect = {value = "BeastLaunch02", intensity = 0.8}, walkingStyle = "move_m@buzzed"},
@@ -231,7 +231,7 @@ Config.Status.high = {
     -- Opioids: heroin/oxy style high with euphoria, sedation, and respiratory danger at high values
     ["opioid"] = {
         value = {
-            drain = 0.03,
+            drain = 108.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "InchPurple02", intensity = 0.6}, walkingStyle = "move_m@buzzed"},
@@ -246,7 +246,7 @@ Config.Status.high = {
     -- Fentanyl: severe opioid high; dangerous effects begin early and escalate quickly
     ["fentanyl"] = {
         value = {
-            drain = 0.05,
+            drain = 180.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "BarryFadeOut", intensity = 1.0}, walkingStyle = "move_m@buzzed", cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.1}},
@@ -260,7 +260,7 @@ Config.Status.high = {
     -- Benzodiazepine: calming/sedative high with blackout-style motor impairment at high values
     ["benzodiazepine"] = {
         value = {
-            drain = 0.03,
+            drain = 108.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "phone_cam11", intensity = 0.5}},
@@ -274,7 +274,7 @@ Config.Status.high = {
     -- GHB: euphoric sedative high that turns into blackout and respiratory danger
     ["ghb"] = {
         value = {
-            drain = 0.05,
+            drain = 180.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "InchPurple02", intensity = 0.6}},
@@ -288,7 +288,7 @@ Config.Status.high = {
     -- Inhalants: brief rush with dizziness, heavy impairment, and oxygen/toxicity danger
     ["inhalant"] = {
         value = {
-            drain = 0.2,
+            drain = 720.0,
         },
         effect = {
             {threshold = 5.0, screenEffect = {value = "BikerFilter", intensity = 0.8}},

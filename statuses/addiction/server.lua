@@ -56,7 +56,7 @@ return {
                 if (not entry) then goto nextStatus end
 
                 if (pastThreshold(entry, settings)) then
-                    local amount = (settings.value.drain or 0.0) * multiplier
+                    local amount = GetDrainPerSecond(settings.value.drain) * multiplier
 
                     if (amount > 0.0 and entry.value > 0.0) then
                         entry.value = ClampStatusValue(entry.value - amount)
@@ -65,7 +65,7 @@ return {
                     end
                 else
                     -- Also runs at 0 drain, so entries left over from an older version get their satisfaction restored
-                    RemoveFromStatus(plyId, {primary, secondary}, (settings.addiction.drain or 0.0) * multiplier, true)
+                    RemoveFromStatus(plyId, {primary, secondary}, GetDrainPerSecond(settings.addiction.drain) * multiplier, true)
                 end
 
                 ::nextStatus::

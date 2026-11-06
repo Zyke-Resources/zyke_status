@@ -1,8 +1,8 @@
 Config.Status.hunger = {
     ["base"] = {
         value = {
-            -- Per second 0.005 takes 200 seconds to drain 1%, which is ~320 minutes for 100%
-            drain = 0.005,
+            -- Per hour 18.0 takes 200 seconds to drain 1%, which is ~333 minutes for 100%
+            drain = 18.0,
         },
         effect = {
             {

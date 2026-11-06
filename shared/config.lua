@@ -117,6 +117,7 @@ Config.Settings = {
     }
 }
 
+-- Every `drain` in the status configs is per hour, ex. 36.0 drains 36% of the value each hour
 -- Don't touch
 Config.Status = {}
 

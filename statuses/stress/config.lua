@@ -1,8 +1,8 @@
 Config.Status.stress = {
     ["base"] = {
         value = {
-            -- Per second 0.007 calms you down from 100% in ~4 hours
-            drain = 0.007,
+            -- Per hour 25.0 calms you down from 100% in ~4 hours
+            drain = 25.0,
         },
         -- Gradually impair vision with a blurry & saturating screen effect with some camera shaking
         -- The first few thresholds are manageable, you'll see that you are getting some effects but won't affect gameplay

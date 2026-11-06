@@ -80,7 +80,7 @@ function PopulateStatusTimeout(primary)
         local drain = Config.Status[primary][secName]?.value?.drain or Config.Status[primary]?.base?.value?.drain
         if (drain == nil) then goto continue end -- Some statuses don't have a drain
 
-        local highPriority = drain and drain > 0.1
+        local highPriority = drain and GetDrainPerSecond(drain) > 0.1
         local timer = highPriority and 1.0 or baseInterval
 
         statusTimeouts[primary][secName] = {interval = timer, lastUpdated = os.time()}

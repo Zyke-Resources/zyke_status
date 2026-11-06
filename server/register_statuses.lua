@@ -7,6 +7,13 @@ function ClampStatusValue(value)
     return math.max(0.0, math.min(100.0, value))
 end
 
+-- Statuses are configured with a drain per hour, the tick multiplies the per second rate with the seconds passed
+---@param drain number? @Drain per hour
+---@return number
+function GetDrainPerSecond(drain)
+    return (drain or 0.0) / 3600.0
+end
+
 -- Default hooks for a status holding one `value` from 0 to 100, draining by its configured `value.drain`
 -- A status resting at 0 (drunk, high) is removed once emptied, one starting full (hunger) stays at 0
 ---@param name StatusName
@@ -32,7 +39,7 @@ local function createDefaultFunctions(name, baseValues)
                 for j = 1, #statuses do
                     local secondary, multiplier = statuses[j][1], statuses[j][2]
                     local settings = GetStatusSettings(name, secondary)
-                    local amount = (settings?.value?.drain or 0) * multiplier
+                    local amount = GetDrainPerSecond(settings?.value?.drain) * multiplier
 
                     if (amount > 0.0) then
                         RemoveFromStatus(plyId, {name, secondary}, amount, true)

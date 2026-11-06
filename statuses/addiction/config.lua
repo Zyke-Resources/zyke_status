@@ -5,12 +5,12 @@
 Config.Status.addiction = {
     ["base"] = { -- Base value if nothing else is defined
         addiction = {
-            drain = 0.01, -- Per second while below the threshold, 0.01 clears 36.0 per hour
+            drain = 36.0, -- Per hour while below the threshold, 36.0 clears 36.0 per hour
             threshold = 20.0,
             clearOnHeal = false, -- Clears the addiction on heals & revives, otherwise only the satisfaction is restored
         },
         value = {
-            drain = 0.01, -- Per second while addicted, 0.01 empties it in ~2.8 hours
+            drain = 36.0, -- Per hour while addicted, 36.0 empties it in ~2.8 hours
             restore = 10.0, -- Satisfaction restored per point of addiction added, a use adding 3.0 addiction restores 30.0
         },
         -- Satisfaction thresholds, lower is worse
@@ -36,12 +36,12 @@ Config.Status.addiction = {
     },
     ["thc"] = { -- Harder to get addicted, milder withdrawal
         addiction = {
-            drain = 0.01,
+            drain = 36.0,
             threshold = 30.0,
             clearOnHeal = false,
         },
         value = {
-            drain = 0.008,
+            drain = 28.8,
             restore = 10.0,
         },
         effect = {
@@ -63,12 +63,12 @@ Config.Status.addiction = {
     },
     ["nicotine"] = { -- Easy to get addicted, quick cravings with mild withdrawal
         addiction = {
-            drain = 0.002,
+            drain = 7.2,
             threshold = 15.0,
             clearOnHeal = false,
         },
         value = {
-            drain = 0.02,
+            drain = 72.0,
             restore = 10.0,
         },
         effect = {
@@ -91,12 +91,12 @@ Config.Status.addiction = {
     },
     ["cocaine"] = { -- Strong cravings, the crash leaves you sluggish
         addiction = {
-            drain = 0.004,
+            drain = 14.4,
             threshold = 15.0,
             clearOnHeal = false,
         },
         value = {
-            drain = 0.025,
+            drain = 90.0,
             restore = 10.0,
         },
         effect = {

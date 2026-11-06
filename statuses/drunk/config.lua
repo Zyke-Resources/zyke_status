@@ -1,7 +1,7 @@
 Config.Status.drunk = {
     ["base"] = {
         value = {
-            drain = 0.1
+            drain = 360.0
         },
         effect = {
             {threshold = 10.0, walkingStyle = "move_m@buzzed"},

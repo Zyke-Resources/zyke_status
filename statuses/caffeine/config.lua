@@ -1,8 +1,8 @@
 Config.Status.caffeine = {
     ["base"] = {
         value = {
-            -- Per second 0.05 takes 20 seconds to drain 1%, which is ~33 minutes for 100%
-            drain = 0.05
+            -- Per hour 180.0 takes 20 seconds to drain 1%, which is ~33 minutes for 100%
+            drain = 180.0
         },
         effect = {
             {threshold = 5.00, movementSpeed = 1.05},
