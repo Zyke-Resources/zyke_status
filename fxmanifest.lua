@@ -17,6 +17,12 @@ files {
     "compatibility/**/*",
 }
 
+-- zyke_lib systems this resource uses, zyke_lib only waits for these while it starts
+zyke_systems {
+    "framework",
+    "notification",
+}
+
 shared_script "@zyke_lib/imports.lua"
 
 loader {
