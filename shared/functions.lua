@@ -117,3 +117,27 @@ function EnsureEffectThresholdOrder()
         end
     end
 end
+
+-- The configured command names to register, names another resource already registered are left out unless `overwrite` is set
+-- A resource that registers the same name after us still takes it over
+---@param settings {command: string[], overwrite?: boolean}
+---@return string[]
+function GetFreeCommandNames(settings)
+    if (settings.overwrite) then return settings.command end
+
+    local taken = {}
+    local registeredCommands = GetRegisteredCommands()
+
+    for i = 1, #registeredCommands do
+        taken[registeredCommands[i].name] = true
+    end
+
+    local names = {}
+    for i = 1, #settings.command do
+        if (not taken[settings.command[i]]) then
+            names[#names + 1] = settings.command[i]
+        end
+    end
+
+    return names
+end

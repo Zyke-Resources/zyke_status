@@ -2,19 +2,7 @@
 -- Do note that if you register this command after it, it will overwrite us
 -- We do catch all the standard events to make sure that it works with most servers
 
-local overwrite = Config.Settings.commands.heal.overwrite
-local cmdArray = Config.Settings.commands.heal.command
-if (not overwrite) then
-	local registeredCommands = GetRegisteredCommands()
-
-	for i = 1, #registeredCommands do
-		for j = #cmdArray, 1, -1 do
-			if (registeredCommands[i].name == cmdArray[j]) then
-				table.remove(cmdArray, j)
-			end
-		end
-	end
-end
+local cmdArray = GetFreeCommandNames(Config.Settings.commands.heal)
 
 if (#cmdArray > 0) then
 	---@param plyId PlayerId -- Invoker
