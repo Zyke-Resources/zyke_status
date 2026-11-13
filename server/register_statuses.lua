@@ -42,7 +42,7 @@ local function createDefaultFunctions(name, baseValues)
                     local amount = GetDrainPerSecond(settings?.value?.drain) * multiplier
 
                     if (amount > 0.0) then
-                        RemoveFromStatus(plyId, {name, secondary}, amount, true)
+                        RemoveFromStatus(plyId, {name, secondary}, amount, true, true)
                     end
                 end
             end

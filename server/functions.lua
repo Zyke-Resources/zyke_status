@@ -241,7 +241,8 @@ exports("GetStatus", GetStatus)
 ---@param statusNames StatusNames
 ---@param amount number
 ---@param skipEnsuring? boolean @Only use if you have a pool with ensured players
-function RemoveFromStatus(plyId, statusNames, amount, skipEnsuring)
+---@param isDrain? boolean @Passive drain from the status tick, which never shows the decrease notification
+function RemoveFromStatus(plyId, statusNames, amount, skipEnsuring, isDrain)
     if (Cache.statuses[plyId] == nil) then return end
 
     local isValid = IsValidStatus(statusNames)
@@ -255,10 +256,13 @@ function RemoveFromStatus(plyId, statusNames, amount, skipEnsuring)
         EnsurePlayerSubStatus(plyId, statusNames)
     end
 
+    local prevValue = GetStatus(plyId, statusNames)
     local hasRemoved = Cache.existingStatuses[statusNames[1]].onRemove(plyId, statusNames, amount)
 
     if (hasRemoved) then
         SyncPlayerStatus(plyId, statusNames[1])
+
+        if (not isDrain) then NotifyStatusDecrease(plyId, statusNames, prevValue) end
     end
 end
 
@@ -285,6 +289,7 @@ function SetStatusValue(plyId, statusNames, amount, skipEnsuring)
             EnsurePlayerSubStatus(plyId, statusNames)
         end
 
+        local prevValue = GetStatus(plyId, statusNames)
         local hasRemoved, newVal = Cache.existingStatuses[statusNames[1]].onSet(plyId, statusNames, amount)
 
         -- All QB status actions are set, which they update instantly, so we'll mimic this
@@ -301,6 +306,7 @@ function SetStatusValue(plyId, statusNames, amount, skipEnsuring)
 
         if (hasRemoved) then
             SyncPlayerStatus(plyId, statusNames[1])
+            NotifyStatusDecrease(plyId, statusNames, prevValue)
         end
     end
 end

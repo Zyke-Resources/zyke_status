@@ -4,6 +4,13 @@ Config.Status.stress = {
             -- Per hour 25.0 calms you down from 100% in ~4 hours
             drain = 25.0,
         },
+        -- Notifies the player when something lowers their stress, such as a vape, an item or the hud:server:RelieveStress event
+        -- The passive drain over time never notifies, remove this block to disable it
+        decrease = {
+            notification = {value = "stressRelieved"}, -- Same format as the threshold notifications below
+            minAmount = 1.0, -- Smallest drop that notifies
+            cooldown = 15, -- Seconds between notifications, so a vape session does not notify on every hit
+        },
         -- Gradually impair vision with a blurry & saturating screen effect with some camera shaking
         -- The first few thresholds are manageable, you'll see that you are getting some effects but won't affect gameplay
         -- When you reach roughly the mid-point of the maximum threshold, it'll really kick off and restrict you

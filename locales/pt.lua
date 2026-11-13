@@ -15,6 +15,7 @@ return {
     ["stress3"] = {msg = "Sentes-te muito stressado.", type = "error"},
     ["stress4"] = {msg = "Sentes-te extremamente stressado.", type = "error"},
     ["stress5"] = {msg = "Sentes-te criticamente stressado.", type = "error"},
+    ["stressRelieved"] = {msg = "Sentes-te um pouco mais calmo.", type = "success"},
 
     ["hunger1"] = {msg = "O teu estômago começa a roncar.", type = "info"},
     ["hunger2"] = {msg = "Estás com muita fome.", type = "error"},

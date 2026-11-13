@@ -15,6 +15,7 @@ return {
     ["stress3"] = {msg = "Du känner dig väldigt stressad.", type = "error"},
     ["stress4"] = {msg = "Du känner dig extremt stressad.", type = "error"},
     ["stress5"] = {msg = "Du känner dig kritiskt stressad.", type = "error"},
+    ["stressRelieved"] = {msg = "Du känner dig lite lugnare.", type = "success"},
 
     ["hunger1"] = {msg = "Din mage börjar kurra.", type = "info"},
     ["hunger2"] = {msg = "Du är väldigt hungrig.", type = "error"},

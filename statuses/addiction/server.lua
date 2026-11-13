@@ -65,7 +65,7 @@ return {
                     end
                 else
                     -- Also runs at 0 drain, so entries left over from an older version get their satisfaction restored
-                    RemoveFromStatus(plyId, {primary, secondary}, GetDrainPerSecond(settings.addiction.drain) * multiplier, true)
+                    RemoveFromStatus(plyId, {primary, secondary}, GetDrainPerSecond(settings.addiction.drain) * multiplier, true, true)
                 end
 
                 ::nextStatus::

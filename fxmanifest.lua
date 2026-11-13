@@ -48,6 +48,7 @@ loader {
 
     "server/events.lua",
     "server/freeze_status.lua",
+    "server/decrease_notification.lua",
 
     "server/direct_effects/functions.lua",
     "server/direct_effects/events.lua",
