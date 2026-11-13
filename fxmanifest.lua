@@ -70,6 +70,7 @@ loader {
 
     "client/functions.lua",
     "client/events.lua",
+    "client/commands/check_stress.lua",
 
     "client:effect_manager/queue.lua",
     "client:effect_manager/main.lua",

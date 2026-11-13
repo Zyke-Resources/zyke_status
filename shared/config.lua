@@ -113,6 +113,10 @@ Config.Settings = {
             command = {"status_freeze"}, -- The command name, if you want to use a different name, you can change it here, or add in more after it
             permission = {"command", "admin", "superadmin", "owner"},
             overwrite = false, -- By default, we only register the command if nothing else does, set to true if you want us to register it (it can still be overwritten by other resources starting after us)
+        },
+        checkStress = {
+            command = {"stress"}, -- Lets every player check their own stress level, add more names after it if you want aliases
+            overwrite = false, -- By default, we only register the command if nothing else does, set to true if you want us to register it (it can still be overwritten by other resources starting after us)
         }
     }
 }

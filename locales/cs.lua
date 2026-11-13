@@ -16,6 +16,8 @@ return {
     ["stress4"] = {msg = "Cítíte se extrémně ve stresu.", type = "error"},
     ["stress5"] = {msg = "Cítíte se kriticky ve stresu.", type = "error"},
     ["stressRelieved"] = {msg = "Cítíte se o něco klidněji.", type = "success"},
+    ["stressLevel"] = {msg = "Vaše úroveň stresu je %s%%.", type = "info"},
+    ["checkStressHelp"] = "Zobrazí vaši aktuální úroveň stresu",
 
     ["hunger1"] = {msg = "Žaludek vám začíná kručet.", type = "info"},
     ["hunger2"] = {msg = "Cítíte velký hlad.", type = "error"},

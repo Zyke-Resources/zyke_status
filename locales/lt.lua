@@ -16,6 +16,8 @@ return {
     ["stress4"] = {msg = "Jaučiate labai stiprų stresą.", type = "error"},
     ["stress5"] = {msg = "Jūsų streso lygis kritinis.", type = "error"},
     ["stressRelieved"] = {msg = "Jaučiatės šiek tiek ramiau.", type = "success"},
+    ["stressLevel"] = {msg = "Jūsų streso lygis yra %s%%.", type = "info"},
+    ["checkStressHelp"] = "Patikrinkite savo dabartinį streso lygį",
 
     ["hunger1"] = {msg = "Skrandis pradeda urgzti.", type = "info"},
     ["hunger2"] = {msg = "Jaučiatės labai alkanas.", type = "error"},

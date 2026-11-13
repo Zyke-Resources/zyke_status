@@ -16,6 +16,8 @@ return {
     ["stress4"] = {msg = "Ti senti estremamente stressato.", type = "error"},
     ["stress5"] = {msg = "Ti senti criticamente stressato.", type = "error"},
     ["stressRelieved"] = {msg = "Ti senti un po' più calmo.", type = "success"},
+    ["stressLevel"] = {msg = "Il tuo livello di stress è al %s%%.", type = "info"},
+    ["checkStressHelp"] = "Controlla il tuo livello di stress attuale",
 
     ["hunger1"] = {msg = "Il tuo stomaco inizia a brontolare.", type = "info"},
     ["hunger2"] = {msg = "Hai molta fame.", type = "error"},
