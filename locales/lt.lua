@@ -28,6 +28,13 @@ return {
     ["withdrawal2"] = {msg = "Potraukį darosi vis sunkiau ignoruoti.", type = "error"},
     ["withdrawal3"] = {msg = "Jus kamuoja abstinencijos simptomai.", type = "error"},
 
+    ["cold1"] = {msg = "Jums pradeda darytis šalta.", type = "info"},
+    ["cold2"] = {msg = "Drebate nuo šalčio.", type = "error"},
+    ["cold3"] = {msg = "Šąlate.", type = "error"},
+    ["cold4"] = {msg = "Jūsų kūnas stingsta nuo šalčio.", type = "error"},
+    ["cold5"] = {msg = "Mirštate nuo šalčio.", type = "error"},
+    ["coldRelieved"] = {msg = "Jaučiatės šiek tiek šilčiau.", type = "success"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Neteisingas kiekis.", type = "error"},
     ["incorrectAction"] = {msg = "Neteisinga įvestis.", type = "error"},

@@ -28,6 +28,13 @@ return {
     ["withdrawal2"] = {msg = "İsteğinizi görmezden gelmek giderek zorlaşıyor.", type = "error"},
     ["withdrawal3"] = {msg = "Yoksunluk belirtileri yaşıyorsunuz.", type = "error"},
 
+    ["cold1"] = {msg = "Üşümeye başlıyorsunuz.", type = "info"},
+    ["cold2"] = {msg = "Soğuktan titriyorsunuz.", type = "error"},
+    ["cold3"] = {msg = "Donuyorsunuz.", type = "error"},
+    ["cold4"] = {msg = "Vücudunuz soğuktan uyuşuyor.", type = "error"},
+    ["cold5"] = {msg = "Donarak ölmek üzeresiniz.", type = "error"},
+    ["coldRelieved"] = {msg = "Biraz ısındığınızı hissediyorsunuz.", type = "success"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Geçersiz miktar.", type = "error"},
     ["incorrectAction"] = {msg = "Yanlış eylem girişi", type = "error"},

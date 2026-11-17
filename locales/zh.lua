@@ -28,6 +28,13 @@ return {
     ["withdrawal2"] = {msg = "这种渴求越来越难以忽视。", type = "error"},
     ["withdrawal3"] = {msg = "你正在经历戒断反应。", type = "error"},
 
+    ["cold1"] = {msg = "你开始感到冷了。", type = "info"},
+    ["cold2"] = {msg = "你冻得瑟瑟发抖。", type = "error"},
+    ["cold3"] = {msg = "你快冻僵了。", type = "error"},
+    ["cold4"] = {msg = "你的身体冻得失去了知觉。", type = "error"},
+    ["cold5"] = {msg = "你快要冻死了。", type = "error"},
+    ["coldRelieved"] = {msg = "你感觉暖和了一些。", type = "success"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "金额无效。", type = "error"},
     ["incorrectAction"] = {msg = "操作输入不正确", type = "error"},

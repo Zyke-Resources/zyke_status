@@ -28,6 +28,13 @@ return {
     ["withdrawal2"] = {msg = "Vaši touhu je čím dál těžší ignorovat.", type = "error"},
     ["withdrawal3"] = {msg = "Trpíte abstinenčními příznaky.", type = "error"},
 
+    ["cold1"] = {msg = "Začíná vám být zima.", type = "info"},
+    ["cold2"] = {msg = "Třesete se zimou.", type = "error"},
+    ["cold3"] = {msg = "Mrznete.", type = "error"},
+    ["cold4"] = {msg = "Tělo vám zimou ztrácí cit.", type = "error"},
+    ["cold5"] = {msg = "Umrzáte.", type = "error"},
+    ["coldRelieved"] = {msg = "Je vám o něco tepleji.", type = "success"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Neplatná částka.", type = "error"},
     ["incorrectAction"] = {msg = "Nesprávný vstup akce", type = "error"},

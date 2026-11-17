@@ -4,6 +4,7 @@
 StatusTypes = {
     addiction = {multi = true, reversed = true, values = {addiction = 0.0}},
     caffeine = {},
+    cold = {},
     drunk = {},
     high = {multi = true},
     hunger = {reversed = true},

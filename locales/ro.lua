@@ -28,6 +28,13 @@ return {
     ["withdrawal2"] = {msg = "Pofta devine tot mai greu de ignorat.", type = "error"},
     ["withdrawal3"] = {msg = "Treci prin sevraj.", type = "error"},
 
+    ["cold1"] = {msg = "Începe să-ți fie frig.", type = "info"},
+    ["cold2"] = {msg = "Tremuri de frig.", type = "error"},
+    ["cold3"] = {msg = "Îngheți.", type = "error"},
+    ["cold4"] = {msg = "Corpul îți amorțește de frig.", type = "error"},
+    ["cold5"] = {msg = "Ești pe punctul de a muri de frig.", type = "error"},
+    ["coldRelieved"] = {msg = "Îți este puțin mai cald.", type = "success"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Sumă invalidă.", type = "error"},
     ["incorrectAction"] = {msg = "Acțiune incorectă", type = "error"},

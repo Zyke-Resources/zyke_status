@@ -89,6 +89,9 @@ loader {
     "client/small_resources/shooting.lua",
     "client/small_resources/stat_decimals.lua",
 
+    "client:statuses/cold/clothing.lua",
+    "client:statuses/cold/client.lua",
+
     "dev/client/hud.lua",
     "shortcuts/client.lua",
     "compatibility/client.lua",

@@ -28,6 +28,13 @@ return {
     ["withdrawal2"] = {msg = "أصبح من الصعب تجاهل رغبتك الملحّة.", type = "error"},
     ["withdrawal3"] = {msg = "أنت تعاني من أعراض الانسحاب.", type = "error"},
 
+    ["cold1"] = {msg = "بدأت تشعر بالبرد.", type = "info"},
+    ["cold2"] = {msg = "أنت ترتجف من البرد.", type = "error"},
+    ["cold3"] = {msg = "أنت تتجمد.", type = "error"},
+    ["cold4"] = {msg = "جسمك يتخدر من البرد.", type = "error"},
+    ["cold5"] = {msg = "أنت تموت من البرد.", type = "error"},
+    ["coldRelieved"] = {msg = "تشعر بدفء أكثر قليلاً.", type = "success"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "مبلغ غير صالح.", type = "error"},
     ["incorrectAction"] = {msg = "إدخال إجراء غير صحيح", type = "error"},

@@ -28,6 +28,13 @@ return {
     ["withdrawal2"] = {msg = "La voglia sta diventando difficile da ignorare.", type = "error"},
     ["withdrawal3"] = {msg = "Sei in crisi di astinenza.", type = "error"},
 
+    ["cold1"] = {msg = "Inizi a sentire freddo.", type = "info"},
+    ["cold2"] = {msg = "Stai tremando dal freddo.", type = "error"},
+    ["cold3"] = {msg = "Stai congelando.", type = "error"},
+    ["cold4"] = {msg = "Il tuo corpo si sta intorpidendo per il freddo.", type = "error"},
+    ["cold5"] = {msg = "Stai morendo di freddo.", type = "error"},
+    ["coldRelieved"] = {msg = "Ti senti un po' più al caldo.", type = "success"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Importo non valido.", type = "error"},
     ["incorrectAction"] = {msg = "Input azione errato", type = "error"},

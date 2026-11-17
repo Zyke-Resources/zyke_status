@@ -28,6 +28,13 @@ return {
     ["withdrawal2"] = {msg = "Suget blir svårt att ignorera.", type = "error"},
     ["withdrawal3"] = {msg = "Du har abstinens.", type = "error"},
 
+    ["cold1"] = {msg = "Du börjar frysa.", type = "info"},
+    ["cold2"] = {msg = "Du huttrar av kylan.", type = "error"},
+    ["cold3"] = {msg = "Du fryser ordentligt.", type = "error"},
+    ["cold4"] = {msg = "Kroppen domnar av kylan.", type = "error"},
+    ["cold5"] = {msg = "Du håller på att frysa ihjäl.", type = "error"},
+    ["coldRelieved"] = {msg = "Du känner dig lite varmare.", type = "success"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Ogiltigt belopp.", type = "error"},
     ["incorrectAction"] = {msg = "Felaktig åtgärdsinmatning", type = "error"},

@@ -28,6 +28,13 @@ return {
     ["withdrawal2"] = {msg = "Je hunkering wordt moeilijk te negeren.", type = "error"},
     ["withdrawal3"] = {msg = "Je hebt last van ontwenningsverschijnselen.", type = "error"},
 
+    ["cold1"] = {msg = "Je begint het koud te krijgen.", type = "info"},
+    ["cold2"] = {msg = "Je rilt van de kou.", type = "error"},
+    ["cold3"] = {msg = "Je bevriest bijna.", type = "error"},
+    ["cold4"] = {msg = "Je lichaam wordt gevoelloos van de kou.", type = "error"},
+    ["cold5"] = {msg = "Je vriest dood.", type = "error"},
+    ["coldRelieved"] = {msg = "Je voelt je wat warmer.", type = "success"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Ongeldig bedrag.", type = "error"},
     ["incorrectAction"] = {msg = "Onjuiste actie-invoer", type = "error"},

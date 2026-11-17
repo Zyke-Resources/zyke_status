@@ -28,6 +28,13 @@ return {
     ["withdrawal2"] = {msg = "Your cravings are getting hard to ignore.", type = "error"},
     ["withdrawal3"] = {msg = "You are going through withdrawal.", type = "error"},
 
+    ["cold1"] = {msg = "You are starting to feel cold.", type = "info"},
+    ["cold2"] = {msg = "You are shivering from the cold.", type = "error"},
+    ["cold3"] = {msg = "You are freezing.", type = "error"},
+    ["cold4"] = {msg = "Your body is going numb from the cold.", type = "error"},
+    ["cold5"] = {msg = "You are freezing to death.", type = "error"},
+    ["coldRelieved"] = {msg = "You feel a bit warmer.", type = "success"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Invalid amount.", type = "error"},
     ["incorrectAction"] = {msg = "Incorrect action input", type = "error"},
