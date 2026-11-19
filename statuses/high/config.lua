@@ -243,6 +243,22 @@ Config.Status.high = {
         },
     },
 
+    -- Lean: codeine and promethazine sipped from a cup, a slow heavy sedation that drags the body and turns into
+    -- breathing trouble when stacked
+    ["lean"] = {
+        value = {
+            drain = 72.0,
+        },
+        effect = {
+            {threshold = 5.0, screenEffect = {value = "InchPurple02", intensity = 0.35}, movementSpeed = 0.96},
+            {threshold = 20.0, screenEffect = {value = "InchPurple02", intensity = 0.55}, walkingStyle = "move_m@buzzed", movementSpeed = 0.93},
+            {threshold = 40.0, screenEffect = {value = "InchPurple02", intensity = 0.75}, walkingStyle = "move_m@drunk@slightlydrunk", blurryVision = true, movementSpeed = 0.9},
+            {threshold = 60.0, screenEffect = {value = "InchPurple02", intensity = 0.95}, cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.1}, blockSprinting = true, stumble = 0.08, movementSpeed = 0.88},
+            {threshold = 80.0, screenEffect = {value = "InchPurple02", intensity = 1.15}, walkingStyle = "move_m@drunk@a", cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.2}, blockJumping = true, stumble = 0.15, damage = 0.5},
+            {threshold = 95.0, damage = 2.0},
+        },
+    },
+
     -- Fentanyl: severe opioid high; dangerous effects begin early and escalate quickly
     ["fentanyl"] = {
         value = {
