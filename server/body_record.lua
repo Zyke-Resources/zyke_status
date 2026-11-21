@@ -43,7 +43,7 @@ end
 
 -- Merges the two doses of one name that lie closest in time, at their amount-weighted time, so the total amount stays
 ---@param log Dose[]
-local function compactDoseLog(log)
+local function mergeClosestDoses(log)
     ---@type table<string, integer>
     local lastIndex = {}
     local firstIndex, secondIndex, smallestGap
@@ -86,6 +86,13 @@ local function compactDoseLog(log)
     end
 end
 
+---@param log Dose[]
+local function compactDoseLog(log)
+    while (#log > maxEntries) do
+        mergeClosestDoses(log)
+    end
+end
+
 -- Called by every path that raises a status, with the status points asked for before clamping
 ---@param plyId PlayerId
 ---@param statusNames StatusNames
@@ -117,7 +124,7 @@ function RecordDose(plyId, statusNames, amount)
 
     log[#log + 1] = {name = name, amount = roundAmount(amount), time = now}
 
-    if (#log > maxEntries) then compactDoseLog(log) end
+    compactDoseLog(log)
 end
 
 -- Loads the character's record, left empty when the record is turned off so nothing is recorded or saved
@@ -138,6 +145,7 @@ function LoadDoseLog(plyId)
     local log = encoded and json.decode(encoded) or {}
 
     pruneDoseLog(log, os.time())
+    compactDoseLog(log)
 
     Cache.doseLogs[plyId] = log
 end
