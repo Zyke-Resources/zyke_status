@@ -3,6 +3,7 @@ Cache = {
     statuses = {},
     directEffects = {},
     existingStatuses = {},
+    doseLogs = {},
 }
 
 -- We have to call the SetMetaData export directly to have the correct invoker

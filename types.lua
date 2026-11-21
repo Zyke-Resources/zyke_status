@@ -47,6 +47,19 @@
 ---@field statuses table<PlayerId, table<StatusName, PlayerStatuses>>
 ---@field existingStatuses table<StatusName, ExistingStatus>
 ---@field directEffects table<PlayerId, table<QueueKey, DirectEffect[]>>
+---@field doseLogs table<PlayerId, Dose[]> @Only loaded characters, none while the body record is off
+
+-- One entry of the body record, doses of one name within a minute share an entry
+---@class Dose
+---@field name string @drunk, caffeine or the high sub-status name, ex. thc
+---@field amount number @Status points asked for, before clamping to 100
+---@field time OsTime @os.time() of the dose, an entry of several keeps the first one's time
+
+-- How one test sees a substance fade, in real-world hours that Config.Settings.bodyRecord.timeScale shortens
+---@class BodyCurve
+---@field delay? number @Hours after a dose before it counts at all, 0 by default
+---@field halfLife? number @Hours for each dose to halve, wins over perHour when both are set
+---@field perHour? number @Status points the whole level loses per hour in a straight line, alcohol's curve
 
 ---@class ClientCache
 ---@field statuses table<StatusName, PlayerStatuses> | nil @nil when unloaded

@@ -41,6 +41,9 @@ local function initializePlayer(plyId)
     Z.debug("Attempting to initialize", plyId)
 
     RestorePlayerFreezeStatus(plyId)
+
+    -- Before the statuses exist, so no add can pass before the record is there to log it
+    LoadDoseLog(plyId)
     ensureBaseStatusValues(plyId)
     fetchStatusFromDatabase(plyId)
     EnsureDirectEffectsFromDatabase(plyId)
@@ -106,6 +109,7 @@ AddEventHandler("zyke_lib:OnCharacterLogout", function(plyId)
     SavePlayerToDatabase(plyId)
     Cache.statuses[plyId] = nil
     Cache.directEffects[plyId] = nil
+    Cache.doseLogs[plyId] = nil
 end)
 
 Wait(1000)

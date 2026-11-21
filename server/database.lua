@@ -7,6 +7,7 @@ local queries = {
 			`data` MEDIUMTEXT NOT NULL DEFAULT "{}",
 			`direct_effects` MEDIUMTEXT NOT NULL DEFAULT "{}",
 			`frozen` BOOLEAN NOT NULL DEFAULT FALSE,
+			`dose_log` TEXT NULL,
 			UNIQUE (`identifier`)
 		);
 	]]
@@ -18,12 +19,19 @@ for i = 1, #queries do
 	Z.debug("^3Executed query: " .. i .. "/" .. totalQueries .. ".^7")
 end
 
--- Tables created before freezing was persisted lack the column, MySQL has no ADD COLUMN IF NOT EXISTS
-local hasFrozenColumn = MySQL.scalar.await("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'zyke_status' AND COLUMN_NAME = 'frozen'") > 0
-if (not hasFrozenColumn) then
-	MySQL.query.await("ALTER TABLE `zyke_status` ADD COLUMN `frozen` BOOLEAN NOT NULL DEFAULT FALSE")
-	Z.debug("^3Added frozen column to zyke_status.^7")
+-- Tables created before a column was added lack it, MySQL has no ADD COLUMN IF NOT EXISTS
+---@param name string
+---@param addQuery string
+local function ensureColumn(name, addQuery)
+	local hasColumn = MySQL.scalar.await("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'zyke_status' AND COLUMN_NAME = ?", {name}) > 0
+	if (hasColumn) then return end
+
+	MySQL.query.await(addQuery)
+	Z.debug("^3Added " .. name .. " column to zyke_status.^7")
 end
+
+ensureColumn("frozen", "ALTER TABLE `zyke_status` ADD COLUMN `frozen` BOOLEAN NOT NULL DEFAULT FALSE")
+ensureColumn("dose_log", "ALTER TABLE `zyke_status` ADD COLUMN `dose_log` TEXT NULL")
 
 Z.debug("^2Database initialized successfully.^7")
 

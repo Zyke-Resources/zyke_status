@@ -305,6 +305,8 @@ function SetStatusValue(plyId, statusNames, amount, skipEnsuring)
         end
 
         if (hasRemoved) then
+            -- Setting a status higher is a dose of the difference
+            RecordDose(plyId, statusNames, amount - prevValue)
             SyncPlayerStatus(plyId, statusNames[1])
             NotifyStatusDecrease(plyId, statusNames, prevValue)
         end
@@ -355,6 +357,7 @@ function AddToStatus(plyId, statusNames, amount, skipEnsuring)
     end
 
     if (hasAdded) then
+        RecordDose(plyId, statusNames, amount)
         SyncPlayerStatus(plyId, statusNames[1])
     end
 end
@@ -387,9 +390,15 @@ function SavePlayerToDatabase(plyId)
 
     local encodedStatuses = json.encode(statuses)
     local encodedDirectEffects = json.encode(Cache.directEffects[plyId])
+    local encodedDoseLog = EncodeDoseLog(plyId)
 
     Z.debug("Saving status for", plyIdentifier, "to database.")
-    MySQL.query.await("INSERT INTO zyke_status (identifier, data, direct_effects) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE data = ?, direct_effects = ?", {plyIdentifier, encodedStatuses, encodedDirectEffects, encodedStatuses, encodedDirectEffects})
+
+    if (encodedDoseLog) then
+        MySQL.query.await("INSERT INTO zyke_status (identifier, data, direct_effects, dose_log) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE data = ?, direct_effects = ?, dose_log = ?", {plyIdentifier, encodedStatuses, encodedDirectEffects, encodedDoseLog, encodedStatuses, encodedDirectEffects, encodedDoseLog})
+    else
+        MySQL.query.await("INSERT INTO zyke_status (identifier, data, direct_effects) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE data = ?, direct_effects = ?", {plyIdentifier, encodedStatuses, encodedDirectEffects, encodedStatuses, encodedDirectEffects})
+    end
 end
 
 -- Runs onReset for all statuses the player has registered

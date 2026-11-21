@@ -86,6 +86,21 @@ Config.Settings = {
     directEffects = {
         accuracyMerge = 0.1, -- If your new value is within 0.1 (inclusive) of the value you are checking it again, merge them to avoid large sets of iteraitons, only relevant for number values
     },
+    -- A record of what went into each character's body and when, for drug tests that look further back than the current levels
+    -- Heals, revives and resets leave it alone, see the README for the exports
+    bodyRecord = {
+        enabled = true, -- Set to false to stop recording, the exports then return nothing
+        -- Tests are written in real-world hours and divided by this, with 8 a real 6 hours passes in 45 minutes
+        timeScale = 8.0,
+        -- Real-world hours a dose is kept, also divided by timeScale, 1008 (6 weeks) covers the longest urine tests
+        keepHours = 1008.0,
+        -- Statuses whose adds count as doses, a multi status like high records each substance under its own name
+        statuses = {
+            drunk = true,
+            high = true,
+            caffeine = true,
+        },
+    },
     -- Toggle individual status effects without editing each status config
     -- Set to false to disable it
     -- For example, setting damage to false will completely stop every effect from damaging you, no matter what

@@ -45,6 +45,7 @@ loader {
     "shared:statuses/registry.lua",
 
     "server/functions.lua",
+    "server/body_record.lua",
 
     "server/events.lua",
     "server/freeze_status.lua",
