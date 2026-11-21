@@ -98,7 +98,7 @@ end
 ---@param statusNames StatusNames
 ---@param amount number
 function RecordDose(plyId, statusNames, amount)
-    if (amount <= 0.0) then return end
+    if (roundAmount(amount) <= 0.0) then return end
 
     local primary = statusNames[1]
     if (not recordedStatuses[primary]) then return end
