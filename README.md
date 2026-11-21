@@ -91,7 +91,7 @@ A curve says how a test sees a substance fade. Its times are real-world hours, w
 
 The dose list given to `ComputeBodyLevel` must be oldest first, as `GetDoseLog` returns it. Each export call from another resource sends its arguments over, so with a long dose list one `ComputeBodyLevels` call is much cheaper than a `ComputeBodyLevel` call per substance (0.7 ms against 14 to 25 ms for 25 substances and 200 doses on our test server).
 
-zyke_status does not see characters being deleted. If your character menu lets players delete a character, and a new character can get the deleted one's identifier, call `ClearDoseLog` with the identifier when a character is deleted.
+zyke_status does not see characters being deleted. On ESX, esx_multicharacter deletes the character's row in the `zyke_status` table along with the rest of its data, record included. With another character menu that can give a deleted character's identifier to a new character, call `ClearDoseLog` with the identifier when a character is deleted.
 
 # Planned TODO
 
