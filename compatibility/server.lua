@@ -77,7 +77,7 @@ local function convertStatus(plyId, name)
         local val = data?[name]?.values?[name]?.value
 
         return val ~= nil and  {name = name, val = math.floor(val * 10000), percent = val} or defaultReturn
-    elseif (Framework == "QB") then
+    elseif (Framework == "QB" or Framework == "QBX") then
         local val = data?[name]?.values?[name]?.value
 
         return val ~= nil and val or defaultReturn
@@ -98,7 +98,7 @@ function CompatibilityFuncs.CreateBasePlayerStatus(plyId)
         statuses[#statuses+1] = convertStatus(plyId, "drunk")
 
         return statuses
-    elseif (Framework == "QB") then
+    elseif (Framework == "QB" or Framework == "QBX") then
         return {
             ["hunger"] = convertStatus(plyId, "hunger"),
             ["thirst"] = convertStatus(plyId, "thirst"),

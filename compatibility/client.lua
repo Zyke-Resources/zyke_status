@@ -66,7 +66,7 @@ local function convertStatus(name)
         local val = rawStatus?.value
 
         return val ~= nil and {name = name, val = math.floor(val * 10000), percent = val, getPercent = function() return val end} or defaultReturn
-    elseif (Framework == "QB") then
+    elseif (Framework == "QB" or Framework == "QBX") then
         -- Unused for now
     end
 end
@@ -84,7 +84,7 @@ function CompatibilityFuncs.CreateBasePlayerStatus(plyId)
         statuses[#statuses+1] = convertStatus("drunk")
 
         return statuses
-    elseif (Framework == "QB") then
+    elseif (Framework == "QB" or Framework == "QBX") then
         local baseStatus = {}
 
         return baseStatus

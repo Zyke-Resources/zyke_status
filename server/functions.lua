@@ -182,7 +182,7 @@ function SyncPlayerStatus(plyId, primary)
                 end
 
                 TriggerClientEvent("zyke_status:compatibility:onTick", plyId, compatStatus, statuses)
-            elseif (Framework == "QB") then
+            elseif (Framework == "QB" or Framework == "QBX") then
                 -- Updated every 5 minutes by default in QB, or once at the end when food is consumed
                 -- TODO: Create some function for zyke_consumables to trigger, onFinished or something, so that we can track when we should perform a manual save
                 if (os.time() - (qbSetMethodUpdateInterval[plyId] or 0) >= playerInstanceUpdateInterval) then
@@ -268,7 +268,7 @@ end
 
 exports("RemoveFromStatus", RemoveFromStatus)
 
-local qbActions = Framework == "QB" and {["stress"] = true, ["hunger"] = true, ["thirst"] = true} or nil
+local qbActions = (Framework == "QB" or Framework == "QBX") and {["stress"] = true, ["hunger"] = true, ["thirst"] = true} or nil
 
 ---@param plyId PlayerId
 ---@param statusNames StatusNames

@@ -27,7 +27,7 @@ if (backwardsCompat.enabled == true) then
 
             syncStatus(statuses)
         end)
-    elseif (Framework == "QB") then
+    elseif (Framework == "QB" or Framework == "QBX") then
         RegisterNetEvent("hud:client:UpdateNeeds", function(_, _, statuses)
             if (not statuses) then return end
 
