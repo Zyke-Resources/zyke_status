@@ -65,19 +65,19 @@ end)
 local function convertStatus(plyId, name)
     local dummyReturnVal = IsStatusReversed(name) and 100.0 or 0.0
     local defaultESX, defaultQB = {name = name, val = dummyReturnVal * 10000, percent = dummyReturnVal, getPercent = function() return dummyReturnVal end}, dummyReturnVal
-    local defaultReturn = Config.Settings.backwardsCompatibility.dummyReturn and (Framework == "ESX" and defaultESX or defaultQB) or nil
+    local defaultReturn = Config.Settings.backwardsCompatibility.dummyReturn and (NeedsInMetadata == false and defaultESX or defaultQB) or nil
 
     local data = Cache.statuses[plyId]
     if (not data) then error("Attempting to create a player base status, but the player is not cached, critical!") return defaultReturn end
 
-    if (Framework == "ESX") then
+    if (NeedsInMetadata == false) then
         if (not data[name]) then return defaultReturn end
 
         -- Same as in compatibility/client.lua
         local val = data?[name]?.values?[name]?.value
 
         return val ~= nil and  {name = name, val = math.floor(val * 10000), percent = val} or defaultReturn
-    elseif (Framework == "QB" or Framework == "QBX") then
+    elseif (NeedsInMetadata) then
         local val = data?[name]?.values?[name]?.value
 
         return val ~= nil and val or defaultReturn
@@ -90,7 +90,7 @@ end
 ---@return table
 ---@diagnostic disable-next-line: duplicate-set-field
 function CompatibilityFuncs.CreateBasePlayerStatus(plyId)
-    if (Framework == "ESX") then
+    if (NeedsInMetadata == false) then
         local statuses = {}
         statuses[#statuses+1] = convertStatus(plyId, "hunger")
         statuses[#statuses+1] = convertStatus(plyId, "thirst")
@@ -98,7 +98,7 @@ function CompatibilityFuncs.CreateBasePlayerStatus(plyId)
         statuses[#statuses+1] = convertStatus(plyId, "drunk")
 
         return statuses
-    elseif (Framework == "QB" or Framework == "QBX") then
+    elseif (NeedsInMetadata) then
         return {
             ["hunger"] = convertStatus(plyId, "hunger"),
             ["thirst"] = convertStatus(plyId, "thirst"),

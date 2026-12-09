@@ -54,7 +54,7 @@ local function convertStatus(name)
         return defaultReturn
     end
 
-    if (Framework == "ESX") then
+    if (NeedsInMetadata == false) then
         if (not data[name]) then return defaultReturn end
 
         -- Grab the status from our cache, but also check if it was initialized
@@ -66,7 +66,7 @@ local function convertStatus(name)
         local val = rawStatus?.value
 
         return val ~= nil and {name = name, val = math.floor(val * 10000), percent = val, getPercent = function() return val end} or defaultReturn
-    elseif (Framework == "QB" or Framework == "QBX") then
+    elseif (NeedsInMetadata) then
         -- Unused for now
     end
 end
@@ -76,7 +76,7 @@ end
 ---@return table
 ---@diagnostic disable-next-line: duplicate-set-field
 function CompatibilityFuncs.CreateBasePlayerStatus(plyId)
-    if (Framework == "ESX") then
+    if (NeedsInMetadata == false) then
         local statuses = {}
         statuses[#statuses+1] = convertStatus("hunger")
         statuses[#statuses+1] = convertStatus("thirst")
@@ -84,7 +84,7 @@ function CompatibilityFuncs.CreateBasePlayerStatus(plyId)
         statuses[#statuses+1] = convertStatus("drunk")
 
         return statuses
-    elseif (Framework == "QB" or Framework == "QBX") then
+    elseif (NeedsInMetadata) then
         local baseStatus = {}
 
         return baseStatus

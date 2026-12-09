@@ -21,13 +21,13 @@ end
 -- Wonder why we do this? It's explained in the `SyncPlayerStatus` server function
 local backwardsCompat = Config.Settings.backwardsCompatibility
 if (backwardsCompat.enabled == true) then
-    if (Framework == "ESX") then
+    if (NeedsInMetadata == false) then
         RegisterNetEvent("zyke_status:compatibility:onTick", function(_, statuses)
             if (not statuses) then return end
 
             syncStatus(statuses)
         end)
-    elseif (Framework == "QB" or Framework == "QBX") then
+    elseif (NeedsInMetadata) then
         RegisterNetEvent("hud:client:UpdateNeeds", function(_, _, statuses)
             if (not statuses) then return end
 

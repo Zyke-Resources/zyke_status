@@ -26,6 +26,11 @@ for i = 1, #detectionOrder do
     end
 end
 
+-- Whether the framework keeps hunger, thirst and stress in the player metadata (the QBCore shape), false for the
+-- esx_status shape and nil for a framework the library does not support
+---@type boolean?
+NeedsInMetadata = Z.getFrameworkSchema()?.needsInMetadata
+
 ---@param name StatusName
 ---@return string, string, string
 function SeparateStatusName(name)

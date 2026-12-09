@@ -37,7 +37,7 @@ local clientLastUpdated = {}
 local clientSyncQueue = {}
 
 -- Cache for better performance
-local framework, backwardsCompatibility = Framework, Config.Settings.backwardsCompatibility
+local backwardsCompatibility = Config.Settings.backwardsCompatibility
 
 local esxSetMethodUpdateInterval = {}
 
@@ -62,12 +62,7 @@ end)
 
 -- Grab the correct interval
 -- For check framework, then check hud overriding
-local playerInstanceUpdateInterval = 300
-if (UsingQbox) then
-    playerInstanceUpdateInterval = Config.Settings.playerInstanceUpdate.frameworks.QBX
-else
-    playerInstanceUpdateInterval = Config.Settings.playerInstanceUpdate.frameworks[Framework]
-end
+local playerInstanceUpdateInterval = Config.Settings.playerInstanceUpdate.frameworks[Framework] or 300
 
 for hudName, interval in pairs(Config.Settings.playerInstanceUpdate.hudOverriding) do
     local state = GetResourceState(hudName)
@@ -170,7 +165,7 @@ function SyncPlayerStatus(plyId, primary)
                 end
             end
 
-            if (framework == "ESX") then
+            if (NeedsInMetadata == false) then
                 -- Updated every minute by default in ESX
                 if (os.time() - (esxSetMethodUpdateInterval[plyId] or 0) >= playerInstanceUpdateInterval) then
                     esxSetMethodUpdateInterval[plyId] = os.time()
@@ -182,24 +177,17 @@ function SyncPlayerStatus(plyId, primary)
                 end
 
                 TriggerClientEvent("zyke_status:compatibility:onTick", plyId, compatStatus, statuses)
-            elseif (Framework == "QB" or Framework == "QBX") then
+            elseif (NeedsInMetadata) then
                 -- Updated every 5 minutes by default in QB, or once at the end when food is consumed
                 -- TODO: Create some function for zyke_consumables to trigger, onFinished or something, so that we can track when we should perform a manual save
                 if (os.time() - (qbSetMethodUpdateInterval[plyId] or 0) >= playerInstanceUpdateInterval) then
                     qbSetMethodUpdateInterval[plyId] = os.time()
 
-                    local ply = Z.getPlayerData(plyId)
-                    if (not ply) then return end
+                    local written = Z.setPlayerMetadata(plyId, "hunger", compatStatus?.hunger or 0.0)
+                    if (not written) then return end
 
-                    if (UsingQbox) then
-                        exports.qbx_core:SetMetadata(plyId, "hunger", compatStatus?.hunger or 0.0)
-                        exports.qbx_core:SetMetadata(plyId, "thirst", compatStatus?.thirst or 0.0)
-                        exports.qbx_core:SetMetadata(plyId, "stress", compatStatus?.stress or 0.0)
-                    else
-                        ply.Functions.SetMetaData("hunger", compatStatus?.hunger or 0.0)
-                        ply.Functions.SetMetaData("thirst", compatStatus?.thirst or 0.0)
-                        ply.Functions.SetMetaData("stress", compatStatus?.stress or 0.0)
-                    end
+                    Z.setPlayerMetadata(plyId, "thirst", compatStatus?.thirst or 0.0)
+                    Z.setPlayerMetadata(plyId, "stress", compatStatus?.stress or 0.0)
                 end
 
                 TriggerClientEvent("hud:client:UpdateNeeds", plyId, compatStatus?.hunger or 0, compatStatus?.thirst or 0, statuses)
@@ -268,7 +256,7 @@ end
 
 exports("RemoveFromStatus", RemoveFromStatus)
 
-local qbActions = (Framework == "QB" or Framework == "QBX") and {["stress"] = true, ["hunger"] = true, ["thirst"] = true} or nil
+local qbActions = NeedsInMetadata and {["stress"] = true, ["hunger"] = true, ["thirst"] = true} or nil
 
 ---@param plyId PlayerId
 ---@param statusNames StatusNames
@@ -293,16 +281,7 @@ function SetStatusValue(plyId, statusNames, amount, skipEnsuring)
         local hasRemoved, newVal = Cache.existingStatuses[statusNames[1]].onSet(plyId, statusNames, amount)
 
         -- All QB status actions are set, which they update instantly, so we'll mimic this
-        if (qbActions and qbActions[statusNames[1]]) then
-            local ply = Z.getPlayerData(plyId)
-            if (ply) then
-                if (UsingQbox) then
-                    exports.qbx_core:SetMetadata(plyId, statusNames[1], newVal)
-                else
-                    ply.Functions.SetMetaData(statusNames[1], newVal)
-                end
-            end
-        end
+        if (qbActions and qbActions[statusNames[1]]) then Z.setPlayerMetadata(plyId, statusNames[1], newVal) end
 
         if (hasRemoved) then
             -- Setting a status higher is a dose of the difference

@@ -6,9 +6,6 @@ Cache = {
     doseLogs = {},
 }
 
--- We have to call the SetMetaData export directly to have the correct invoker
-UsingQbox = GetResourceState("qbx_core") == "started" and true or false
-
 -- Populate this once all status configs have loaded
 -- SInce this main file starts early for the cache to exist, there could be timing
 ---@type table<PrimaryName, {[SecondaryName]: {interval: number, lastUpdated: OsTime}}>
