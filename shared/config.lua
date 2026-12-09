@@ -28,10 +28,13 @@ Config.Settings = {
         -- This is usually not needed and we avoid it as it is very resource intensive due to the side effects
         -- But if your hud doesn't catch the default events and rely on the player object, you may need to change these
         -- The hudOverriding takes priority over the frameworks
+        -- A framework missing here uses 300
         frameworks = {
             QB = 300,
             QBX = 300,
-            ESX = 60
+            ESX = 60,
+            -- kora_hud shows the needs saved in the player data, so they are saved on every update
+            KORA = 1
         },
         hudOverriding = {
             -- Override how often we trigger the update for specific huds automatically, since they don't catch events

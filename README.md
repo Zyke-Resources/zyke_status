@@ -4,7 +4,7 @@
 
 This resource is a work-in-progress status system meant to elevate how your character processes hunger, thirst, stress, addictions, highs and much more. It also has a versatile and dynamic effect system to queue and stack effects to prevent interruptions when using different resources requiring different effects.
 
-Full backwards compatibility is available for ESX, QBCore & Qbox to avoid having to change other resources to fit our needs.
+Full backwards compatibility is available for ESX, QBCore, Qbox & Kora to avoid having to change other resources to fit our needs.
 
 The idea of this resource was manifested by our current developments for zyke_consumables. We needed an alternative that could handle all the statuses and effects we would like to have, along with a queue system to not fight what should be active between consumables and our smoking resource.
 
@@ -17,6 +17,13 @@ We have a first iteration of an installation guide available in our documentatio
 -   [Discord](https://discord.zykeresources.com)
 -   [Documentation](https://docs.zykeresources.com/free-resources/status)
 -   [Store](https://zykeresources.com)
+
+## Kora
+
+zyke_status turns kora_core's own hunger and thirst drain off while it runs, and back on when it stops. Two Kora settings still work against it, so change them:
+
+-   `kora_core/config.lua`: set `Config.needs.hungerDamage` and `Config.needs.thirstDamage` to `0`. Otherwise kora_core hurts the player each time hunger or thirst reaches 0, on top of zyke_status's own effects.
+-   `kora_hud/config.lua`: set `Config.stress.enabled` to `false`. kora_hud's stress gain writes straight to the player data, where zyke_status never sees it and overwrites it. zyke_status's own driving and shooting stress (`smallResources` in `shared/config.lua`) can take its place.
 
 # Body record
 

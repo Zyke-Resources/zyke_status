@@ -127,3 +127,13 @@ for i = 1, #players do
 end
 
 TriggerClientEvent("zyke_status:HasInitialized", -1)
+
+-- zyke_status drains hunger and thirst itself, so the framework's own drain is off while it runs
+Z.setFrameworkNeedsDecay(false)
+
+---@param resName string
+AddEventHandler("onResourceStop", function(resName)
+    if (resName ~= ResName) then return end
+
+    Z.setFrameworkNeedsDecay(true)
+end)
