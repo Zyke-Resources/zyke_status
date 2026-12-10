@@ -25,6 +25,7 @@ clearReactionState()
 ---@field forceAnim? boolean @ Default false
 ---@field speed? number @ Default 1.0
 ---@field time? number | "unset" @ Default "unset"
+---@field onFoot? boolean @ Default false, skips the animation in a vehicle, where a full body clip breaks the seat pose
 
 ---@class ReactionSoundValue
 ---@field name string | string[] | { male: string | string[], female: string | string[] }
@@ -103,6 +104,7 @@ _TaskPlayAnim = TaskPlayAnim
 ---@param queueId string
 local function playReactionAnimation(val, queueId)
 	if (not val.animation) then return end
+	if (val.animation.onFoot and IsPedInAnyVehicle(PlayerPedId(), false)) then return end
 
 	local animData = val.animation
 
@@ -164,9 +166,9 @@ local function ensureReaction(val, queueId)
 			if (loop == nil) then return end
 		end
 
-		-- Check loop delay
-		if (reactionData.loop and reactionData.loop.calculatedDelay ~= nil and hasAnimation) then
-			local shouldStopPlaying = reactionData.lastStartedPlaying + getAnimDuration(val.animation)
+		-- Check loop delay, a sound-only reaction counts its delay from when it started
+		if (reactionData.loop and reactionData.loop.calculatedDelay ~= nil) then
+			local shouldStopPlaying = reactionData.lastStartedPlaying + (hasAnimation and getAnimDuration(val.animation) or 0)
 			local diff = GetGameTimer() - shouldStopPlaying
 
 			if (diff < reactionData.loop.calculatedDelay) then return end
@@ -301,6 +303,7 @@ RegisterQueueKey("reaction", {
 				forceAnim = anim.forceAnim or false,
 				speed = anim.speed or 1.0,
 				time = anim.time or "unset",
+				onFoot = anim.onFoot or false,
 			}
 		end
 
