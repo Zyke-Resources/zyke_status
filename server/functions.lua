@@ -311,6 +311,15 @@ function IsValidStatus(statusNames)
     return true
 end
 
+-- Whether a status type is registered, so other resources can pick it over their own fallback
+---@param primary PrimaryName
+---@return boolean
+function HasStatus(primary)
+    return Cache.existingStatuses[primary] ~= nil
+end
+
+exports("HasStatus", HasStatus)
+
 -- Add value to the status
 ---@param plyId PlayerId
 ---@param statusNames StatusNames
