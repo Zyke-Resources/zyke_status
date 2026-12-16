@@ -8,7 +8,7 @@ Config.Status.thirst = {
             {
                 -- Minor shaking & screen effect
                 threshold = 20.0,
-                screenEffect = {value = "BeastLaunch02", intensity = 0.25},
+                screenEffect = {value = "thirst", intensity = 0.25},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.2}
             },
             {
@@ -16,7 +16,7 @@ Config.Status.thirst = {
                 -- Due to dehydration, block sprinting & jumping
                 -- Walking style is more sluggish
                 threshold = 10.0,
-                screenEffect = {value = "BeastLaunch02", intensity = 0.5},
+                screenEffect = {value = "thirst", intensity = 0.5},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.35},
                 blockSprinting = true,
                 blockJumping = true,
@@ -27,7 +27,7 @@ Config.Status.thirst = {
                 -- Very noticeable shaking & screen effect, impaired vision
                 -- Taking slow damage
                 threshold = 0.0,
-                screenEffect = {value = "BeastLaunch02", intensity = 1.0},
+                screenEffect = {value = "thirst", intensity = 1.0},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.75},
                 damage = 0.25
             },

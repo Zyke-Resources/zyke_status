@@ -6,10 +6,10 @@
 ---@field fall number @ Chance to fall over when on foot, 0.0 to 1.0
 ---@field flash number @ Strength of the white pulses, 0.0 to 1.0
 ---@field shake number @ Camera wobble intensity
----@field tint? string @ Timecycle modifier for the rush, nil for none
+---@field tint? string @ Preset of the visual layer laid over the rush, nil for none
 
--- Seconds per white pulse
-local pulseLength = 1.6
+-- Seconds the pulses linger after the rush ends
+local fadeSeconds = 2.0
 
 -- dosedAt of the dose each queue id last rushed for
 ---@type table<string, integer>
@@ -17,6 +17,8 @@ local rushedDoses = {}
 
 local rushEndsAt = 0
 local rushing = false
+-- Changes with every rush, so the timer of an earlier one does nothing
+local rushId = 0
 
 ---@param range {[1]: number, [2]: number} | number
 ---@return number
@@ -31,7 +33,8 @@ local function stopRush()
     rushEndsAt = 0
 
     PopAudioScene("rush", Config.DrugEffects.audio.rush)
-    ClearEffectOverlay("rush")
+    RemoveVisual("rush")
+    RemoveVisual("rush:tint")
     RemoveFromQueue("cameraShaking", "rush")
 end
 
@@ -60,26 +63,24 @@ local function startRush(val)
         AddToQueue("cameraShaking", "rush", nil, {value = "DRUNK_SHAKE", intensity = val.shake}, "prev")
     end
 
+    rushId += 1
+
+    local id = rushId
+
+    AddVisual("rush", "rush", {strength = val.flash, fadeIn = 0.3, fadeOut = fadeSeconds})
+
+    if (val.tint) then AddVisual("rush:tint", val.tint, {strength = 0.8, fadeIn = 0.5, fadeOut = fadeSeconds}) end
+
     CreateThread(function()
-        local startedAt = GetGameTimer()
+        -- A new dose during the rush moves its end
+        while (rushing and rushId == id) do
+            local remaining = rushEndsAt - GetGameTimer()
+            if (remaining <= 0) then break end
 
-        while (rushing and GetGameTimer() < rushEndsAt) do
-            local seconds = (GetGameTimer() - startedAt) / 1000
-            local remaining = (rushEndsAt - GetGameTimer()) / 1000
-            local fade = math.min(1.0, remaining / 2.0)
-            local pulse = math.sin((seconds % pulseLength) / pulseLength * math.pi) ^ 4
-            local alpha = math.floor(255 * val.flash * pulse * fade * 0.6)
-
-            if (alpha > 0) then
-                DrawRect(0.5, 0.5, 1.0, 1.0, 255, 255, 255, alpha)
-            end
-
-            if (val.tint) then SetEffectOverlay("rush", val.tint, (0.5 + pulse * 0.5) * fade, 15) end
-
-            Wait(0)
+            Wait(remaining)
         end
 
-        if (rushing) then stopRush() end
+        if (rushing and rushId == id) then stopRush() end
     end)
 end
 

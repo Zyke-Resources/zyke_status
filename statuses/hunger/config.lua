@@ -33,7 +33,7 @@ Config.Status.hunger = {
                 -- Very slight camera shaking
                 threshold = 10.0,
                 notification = {value = "hunger3", play = "start"},
-                screenEffect = {value = "WeaponUpgrade", intensity = 0.6},
+                screenEffect = {value = "hunger", intensity = 0.6},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.2},
                 walkingStyle = "move_m@sad@a",
                 reaction = {
@@ -52,7 +52,7 @@ Config.Status.hunger = {
                 -- Restricted movement due to low energy levels
                 threshold = 0.0,
                 notification = {value = "hunger4", play = "start"},
-                screenEffect = {value = "WeaponUpgrade", intensity = 0.8},
+                screenEffect = {value = "hunger", intensity = 0.8},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.8},
                 blockSprinting = true,
                 blockJumping = true,

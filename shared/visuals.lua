@@ -9,6 +9,9 @@ Config.Visuals = {
     gamePicture = "auto",
     -- Share of the screen's resolution the warped picture is drawn at, 0.5 halves the cost on weak graphics cards
     pictureScale = 1.0,
+    -- How a status's look grows between its `from` and `full` (see `visual` in the README): 1.0 grows evenly, below
+    -- 1.0 a first dose shows more and later doses still add to it
+    dosePower = 0.45,
     -- Timecycle modifier names configs used before the visual layer, each draws the preset next to it
     -- A preset name works anywhere a timecycle name did, see the README for the list
     timecycles = {

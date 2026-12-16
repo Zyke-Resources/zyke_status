@@ -35,27 +35,28 @@ local function runBlackout(duration, id)
     local audioScene = Config.DrugEffects.audio.blackout
 
     PushAudioScene("blackout", audioScene)
-    DoScreenFadeOut(1500)
+    AddVisual("blackout:glimpse", Config.DrugEffects.tunnel, {strength = 0.85, fadeIn = 0.6, fadeOut = 2.0})
+    AddVisual("blackout", "blackout", {fadeIn = 1.8, fadeOut = 3.0})
 
     Wait(math.floor(duration * 500))
 
     if (blackoutCounter ~= id or GetActiveHold() ~= "blackout") then return end
 
     -- A glimpse of the ground in the middle, then black again
-    SetEffectOverlay("blackout", Config.DrugEffects.tunnel, 1.0, 30)
-    DoScreenFadeIn(400)
+    SetVisual("blackout:glimpse", {strength = 1.0, fade = 0.2})
+    SetVisual("blackout", {strength = 0.0, fade = 0.4})
 
     Wait(900)
 
-    DoScreenFadeOut(400)
+    SetVisual("blackout", {strength = 1.0, fade = 0.4})
 
     Wait(math.floor(duration * 500))
 
     if (blackoutCounter ~= id) then return end
 
     PopAudioScene("blackout", audioScene)
-    DoScreenFadeIn(3000)
-    SetEffectOverlay("blackout", Config.DrugEffects.tunnel, 0.8, 30)
+    RemoveVisual("blackout")
+    SetVisual("blackout:glimpse", {strength = 0.8})
 
     -- A server that holds its clock still has no lost time to show
     local now = getClockText()
@@ -67,7 +68,7 @@ local function runBlackout(duration, id)
 
     Wait(wakeSeconds * 1000)
 
-    ClearEffectOverlay("blackout")
+    RemoveVisual("blackout:glimpse")
     EndHold("blackout", "timeout")
 end
 
@@ -95,9 +96,8 @@ local function rollBlackout(val)
             blackoutCounter += 1
 
             PopAudioScene("blackout", Config.DrugEffects.audio.blackout)
-            ClearEffectOverlay("blackout")
-
-            if (IsScreenFadedOut() or IsScreenFadingOut()) then DoScreenFadeIn(1500) end
+            RemoveVisual("blackout", 1.5)
+            RemoveVisual("blackout:glimpse")
         end,
     })
 

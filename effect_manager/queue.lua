@@ -53,6 +53,7 @@ local prevEffects = {}
 
 -- onResourceStop runs when the resource stops
 -- onTick runs every script tick, which is set at 1000ms
+-- onTickAll runs every script tick with every queued entry of the key, for effects that stack instead of showing one winner
 -- reset runs when the queue key is not running at all, to reset all effects around it, it does not get ran when the effect value changes
 -- onStart runs when an effect has been started (not if it changes value, just if the effect was previously not ran at all)
 -- onStop runs when a specific effect value has stopped, for example, switching between two different screenEffects, it will be ran once for the effect that was stopped, not that this will also run when reset runs, if the effect is ran
@@ -62,6 +63,7 @@ local prevEffects = {}
 ---@field normalize NormalizeFunction Normalization/validation function to add defaults and validate
 ---@field onResourceStop fun()?
 ---@field onTick fun(value: RichEffectValue, queueId: string, effectMultiplier: number)?
+---@field onTickAll fun(entries: table<string, QueueData>, effectMultiplier: number)? Entries by queue id
 ---@field reset fun()?
 ---@field onStart fun(value: RichEffectValue, queueId: string, effectMultiplier: number)?
 ---@field onStop fun(value: RichEffectValue, queueId: string, effectMultiplier: number)?
@@ -105,6 +107,7 @@ function RegisterQueueKey(key, functions)
         normalize = functions.normalize,
         onResourceStop = functions.onResourceStop,
         onTick = functions.onTick,
+        onTickAll = functions.onTickAll,
         reset = functions.reset,
         onStart = functions.onStart,
         onStop = functions.onStop
@@ -112,7 +115,7 @@ function RegisterQueueKey(key, functions)
 end
 
 AddEventHandler("onResourceStop", function(resName)
-    if (GetCurrentResourceName() ~= resName) then return end
+    if (ResName ~= resName) then return end
 
     for  _, func in pairs(funcs) do
         if (func.onResourceStop) then func.onResourceStop() end
@@ -280,6 +283,13 @@ for category, values in pairs(Config.EffectHierarchy) do
     end
 end
 
+-- What queued an entry, without its threshold: every reached threshold of a status is queued as "<status>;<index>"
+---@param queueId string
+---@return string
+function GetQueueSource(queueId)
+    return queueId:match("^(.+);%d+$") or queueId
+end
+
 ---@param queueId string
 ---@return integer | nil
 local function extractThresholdFromQueueId(queueId)
@@ -287,6 +297,33 @@ local function extractThresholdFromQueueId(queueId)
     if (not thresholdIdxStr) then return nil end
 
     return math.tointeger(thresholdIdxStr)
+end
+
+-- The strongest entry of each source, by the key's own compare function, so stacking effects count a status once
+---@param queueKey QueueKey
+---@param entries table<string, QueueData>
+---@return table<string, {queueId: string, value: RichEffectValue}> @ By source
+function GetStrongestPerSource(queueKey, entries)
+    local compareFunc = funcs[queueKey].compare
+    local strongest = {}
+
+    for queueId, entry in pairs(entries) do
+        local source = GetQueueSource(queueId)
+        local best = strongest[source]
+        local thresholdIdx = extractThresholdFromQueueId(queueId) or 1
+
+        if (best) then
+            local result = compareFunc(entry.value, best.value, thresholdIdx, best.thresholdIdx)
+
+            if (result == -1 or (result == 0 and thresholdIdx > best.thresholdIdx)) then best = nil end
+        end
+
+        if (not best) then
+            strongest[source] = {queueId = queueId, value = entry.value, thresholdIdx = thresholdIdx}
+        end
+    end
+
+    return strongest
 end
 
 -- Gets the effect that should be played this tick
@@ -390,6 +427,10 @@ RegisterNetEvent("zyke_status:OnQueueUpdated", function()
 
                 if (funcs[queueKey].onTick) then
                     funcs[queueKey].onTick(queueData[dominantQueueId].value, dominantQueueId, effectMultiplier)
+                end
+
+                if (funcs[queueKey].onTickAll) then
+                    funcs[queueKey].onTickAll(queueData, effectMultiplier)
                 end
 
                 newEffects[queueKey] = {queueId = dominantQueueId, value = queueData[dominantQueueId].value}

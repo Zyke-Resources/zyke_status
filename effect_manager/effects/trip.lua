@@ -1,5 +1,6 @@
--- Trip: colour pulses on the second timecycle slot, on top of the status's own screen effect, and visions only the
--- tripping player sees. The strength follows the felt value of the status, so a trip comes up and down with its arc
+-- Trip: colour pulses from the visual layer, on top of the status's own screen effect, and visions only the tripping
+-- player sees. The strength follows the felt value of the status, so a trip comes up and down with its arc. Each
+-- status trips on its own layer, so the colours of two trips blend
 
 ---@class TripValue
 ---@field palette string @ Key in Config.DrugEffects.trip.palettes
@@ -10,24 +11,30 @@
 local tripSettings = Config.DrugEffects.trip
 local visionSettings = tripSettings.visions
 
--- Milliseconds between colour updates
-local updateInterval = 50
+-- Seconds per pulse of the trip preset, a trip's `speed` sets its own
+local presetPulse = 6.0
+
+-- Smallest change of strength worth a new fade, and the seconds it takes
+local strengthStep = 0.02
+local strengthFade = 2.0
 
 -- Metres around the player a passer-by can turn into a vision
 local swapRange = 25.0
 
----@type TripValue?
-local current = nil
-local currentQueueId = nil
-local running = false
-local tripId = 0
+-- By layer id
+---@type table<string, {value: TripValue, strength: number}>
+local shown = {}
 
--- Felt share of the trip's status, 1.0 for a trip that is no status, such as a combination
+local tripping = false
+local visionBusy = false
+-- GetGameTimer of the next roll for a vision
+local nextVisionRoll = 0
+
+-- Felt share of a trip's status, 1.0 for a trip that is no status, such as a combination
+---@param queueId string
 ---@return number
-local function getArcShare()
-    if (not currentQueueId) then return 1.0 end
-
-    local entry, name = GetQueueStatusEntry(currentQueueId)
+local function getArcShare(queueId)
+    local entry, name = GetQueueStatusEntry(queueId)
     if (not entry or not name or entry.value <= 0.0) then return 1.0 end
 
     local primary, secondary = SeparateStatusName(name)
@@ -37,6 +44,31 @@ local function getArcShare()
     local felt = GetFeltValue(settings, entry)
 
     return math.max(0.2, math.min(1.0, felt / entry.value))
+end
+
+-- Strength of a trip part way to the next threshold's trip, so the colours grow with the felt value between thresholds
+---@param value TripValue
+---@param queueId string
+---@return number
+local function getGlidedStrength(value, queueId)
+    local progress, nextValue = GetThresholdGlide(queueId, "trip")
+    if (type(nextValue) ~= "table") then return value.strength end
+
+    return value.strength + ((nextValue.strength or 0.5) - value.strength) * progress
+end
+
+-- Colours of a palette, its entries are names from Config.Visuals.colours or "#rrggbb"
+---@param name string
+---@return string[]
+local function getPaletteColours(name)
+    local palette = tripSettings.palettes[name] or tripSettings.palettes.acid
+    local colours = {}
+
+    for i = 1, #palette do
+        colours[i] = Config.Visuals.colours[palette[i]] or palette[i]
+    end
+
+    return colours
 end
 
 ---@param model string
@@ -86,7 +118,7 @@ local function playVision(vision, hidden)
     local duration = visionSettings.duration * 1000
     local startedAt = GetGameTimer()
 
-    while (GetGameTimer() - startedAt < duration and running) do
+    while (GetGameTimer() - startedAt < duration and tripping) do
         local progress = (GetGameTimer() - startedAt) / duration
         local alpha = math.floor(255 * math.min(1.0, math.sin(progress * math.pi) * 1.6))
 
@@ -132,64 +164,66 @@ local function spawnVision()
     playVision(vision)
 end
 
-local function startTrip()
-    if (running) then return end
+---@param id string
+---@param value TripValue
+---@param strength number
+local function showTrip(id, value, strength)
+    local layer = shown[id]
 
-    running = true
-    tripId += 1
+    if (layer and layer.value == value) then
+        if (math.abs(layer.strength - strength) < strengthStep) then return end
 
-    local id = tripId
+        layer.strength = strength
+
+        SetVisual(id, {strength = strength, fade = strengthFade})
+
+        return
+    end
+
+    shown[id] = {value = value, strength = strength}
+
+    local look = {strength = strength, palette = getPaletteColours(value.palette), speed = presetPulse / value.speed}
+
+    if (layer) then
+        look.fade = strengthFade
+
+        SetVisual(id, look)
+
+        return
+    end
+
+    look.fadeIn = strengthFade
+    look.fadeOut = strengthFade
+
+    AddVisual(id, "trip", look)
+end
+
+---@param chance number
+local function rollVision(chance)
+    local now = GetGameTimer()
+    if (now < nextVisionRoll) then return end
+
+    nextVisionRoll = now + visionSettings.interval * 1000
+
+    if (visionBusy or GetActiveHold() or math.random() >= chance) then return end
+
+    visionBusy = true
 
     CreateThread(function()
-        local colourIdx = 1
-        local pulseStartedAt = GetGameTimer()
-        local nextVisionRoll = GetGameTimer() + visionSettings.interval * 1000
-        local visionBusy = false
+        spawnVision()
 
-        while (running and current and tripId == id) do
-            local now = GetGameTimer()
-            local palette = tripSettings.palettes[current.palette] or tripSettings.palettes.acid
-            local pulseLength = current.speed * 1000
-            local progress = (now - pulseStartedAt) / pulseLength
-
-            if (progress >= 1.0) then
-                pulseStartedAt = now
-                progress = 0.0
-                colourIdx = colourIdx % #palette + 1
-            end
-
-            local colour = palette[math.min(colourIdx, #palette)]
-            local strength = math.sin(progress * math.pi) ^ 2 * current.strength * getArcShare()
-
-            SetEffectOverlay("trip", colour, strength, 10)
-
-            if (now >= nextVisionRoll) then
-                nextVisionRoll = now + visionSettings.interval * 1000
-
-                if (not visionBusy and not GetActiveHold() and math.random() < current.visions) then
-                    visionBusy = true
-
-                    CreateThread(function()
-                        spawnVision()
-
-                        visionBusy = false
-                    end)
-                end
-            end
-
-            Wait(updateInterval)
-        end
-
-        if (tripId == id) then ClearEffectOverlay("trip") end
+        visionBusy = false
     end)
 end
 
-local function stopTrip()
-    running = false
-    current = nil
-    currentQueueId = nil
+local function stopTrips()
+    tripping = false
 
-    ClearEffectOverlay("trip")
+    for id in pairs(shown) do
+        RemoveVisual(id)
+    end
+
+    shown = {}
 end
 
 RegisterQueueKey("trip", {
@@ -212,18 +246,34 @@ RegisterQueueKey("trip", {
 
         return 0
     end,
-    ---@param val TripValue
-    ---@param queueId string
-    onTick = function(val, queueId)
-        current = val
-        currentQueueId = queueId
+    onStart = function()
+        tripping = true
+        nextVisionRoll = GetGameTimer() + visionSettings.interval * 1000
+    end,
+    onTickAll = function(entries)
+        local wanted = {}
+        local visions = 0.0
 
-        startTrip()
+        for source, entry in pairs(GetStrongestPerSource("trip", entries)) do
+            local id = "trip:" .. source
+
+            wanted[id] = true
+            visions = math.max(visions, entry.value.visions)
+
+            showTrip(id, entry.value, getGlidedStrength(entry.value, entry.queueId) * getArcShare(entry.queueId))
+        end
+
+        for id in pairs(shown) do
+            if (not wanted[id]) then
+                RemoveVisual(id)
+
+                shown[id] = nil
+            end
+        end
+
+        rollVision(visions)
     end,
     reset = function()
-        stopTrip()
-    end,
-    onResourceStop = function()
-        stopTrip()
+        stopTrips()
     end,
 })

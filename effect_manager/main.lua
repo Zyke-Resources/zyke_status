@@ -313,6 +313,7 @@ AddEventHandler("zyke_status:OnStatusFetched", function()
             prevEffects = availableEffects
 
             updateCombinations()
+            UpdateStatusVisuals()
         end
 
         processingStatuses = false

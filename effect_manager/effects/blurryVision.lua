@@ -1,9 +1,31 @@
--- Fades a blurry overlay every now and then
+-- Blurs the sight every now and then, the visual layer's blurPulse preset times the spells itself. The spells grow with
+-- the look of the status that queued them, so they deepen as the dose rises instead of starting at full strength
 
 ---@class BlurryVisionValue
 ---@field value boolean
 
-local active = false
+local layerId = "blurryVision"
+
+-- Strength with no look, and what a full look adds
+local baseStrength = 0.35
+local lookStrength = 0.65
+local strengthStep = 0.02
+
+-- Seconds
+local fadeSeconds = 1.0
+local stepFadeSeconds = 1.5
+
+local shownStrength = nil
+
+-- A status's spells follow its look, those of a direct effect are full
+---@param queueId string
+---@return number
+local function getStrength(queueId)
+    local look = GetStatusVisualStrength(GetQueueSource(queueId))
+    if (not look) then return 1.0 end
+
+    return baseStrength + lookStrength * look
+end
 
 RegisterQueueKey("blurryVision", {
     ---@param val BlurryVisionValue | boolean
@@ -28,29 +50,24 @@ RegisterQueueKey("blurryVision", {
         elseif (thresholdIdx1 < thresholdIdx2) then return 1
         else return 0 end
     end,
-    onStart = function()
-        active = true
+    ---@param queueId string
+    onStart = function(_, queueId)
+        shownStrength = getStrength(queueId)
 
-        CreateThread(function()
-            while (active) do
-                local randFadeIn = math.random(500, 1250)
-                TriggerScreenblurFadeIn(randFadeIn * 1.0)
-
-                local randWait1 = randFadeIn + math.random(500, 1000)
-                Wait(randWait1)
-
-                local randFadeOut = math.random(500, 1250)
-                TriggerScreenblurFadeOut(randFadeOut * 1.0)
-
-                local randWait2 = randFadeOut + math.random(5000, 10000)
-                Wait(randWait2)
-            end
-        end)
+        AddVisual(layerId, "blurPulse", {strength = shownStrength, fadeIn = fadeSeconds, fadeOut = fadeSeconds})
     end,
-    onResourceStop = function()
-        TriggerScreenblurFadeOut(0.0)
+    ---@param queueId string
+    onTick = function(_, queueId)
+        local strength = getStrength(queueId)
+        if (not shownStrength or math.abs(strength - shownStrength) < strengthStep) then return end
+
+        shownStrength = strength
+
+        SetVisual(layerId, {strength = strength, fade = stepFadeSeconds})
     end,
     reset = function()
-        active = false
+        shownStrength = nil
+
+        RemoveVisual(layerId)
     end,
 })

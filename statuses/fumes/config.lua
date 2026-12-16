@@ -11,7 +11,7 @@ Config.Status.fumes = {
             {
                 threshold = 10.0,
                 notification = {value = "fumes1", play = "start"},
-                screenEffect = {value = "jewel_gas", intensity = 0.4},
+                screenEffect = {value = "fumes", intensity = 0.4},
                 reaction = {
                     force = true,
                     sound = {
@@ -28,13 +28,13 @@ Config.Status.fumes = {
             {
                 threshold = 35.0,
                 notification = {value = "fumes2", play = "start"},
-                screenEffect = {value = "jewel_gas", intensity = 0.7},
+                screenEffect = {value = "fumes", intensity = 0.7},
                 blurryVision = true,
             },
             {
                 threshold = 65.0,
                 notification = {value = "fumes3", play = "start"},
-                screenEffect = {value = "jewel_gas", intensity = 1.0},
+                screenEffect = {value = "fumes", intensity = 1.0},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.2},
                 blurryVision = true,
                 blockSprinting = true,

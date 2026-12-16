@@ -23,6 +23,38 @@ function GetQueueStatusEntry(queueId)
     return entry, name
 end
 
+-- How far the felt value has come from the threshold that queued `key` to the next threshold that has `key` too, 0.0
+-- to 1.0, with that next threshold's value, so a number such as a shake's intensity glides between them
+---@param queueId string @ "high.lsd;3"
+---@param key QueueKey
+---@return number progress, any nextValue @ 0.0 and nil when no later threshold has the key
+function GetThresholdGlide(queueId, key)
+    local idx = math.tointeger(tonumber(queueId:match(";(%d+)$")))
+    local entry, name = GetQueueStatusEntry(queueId)
+    if (not idx or not entry or not name) then return 0.0, nil end
+
+    local primary, secondary = SeparateStatusName(name)
+    local settings = GetStatusSettings(primary, secondary)
+    local effects = settings and settings.effect
+    if (not effects or not effects[idx]) then return 0.0, nil end
+
+    for i = idx + 1, #effects do
+        local nextValue = effects[i][key]
+
+        if (nextValue ~= nil) then
+            local from = effects[idx].threshold
+            local span = effects[i].threshold - from
+            if (span == 0.0) then return 0.0, nil end
+
+            local progress = (GetFeltValue(settings, entry) - from) / span
+
+            return math.max(0.0, math.min(1.0, progress)), nextValue
+        end
+    end
+
+    return 0.0, nil
+end
+
 -- The value an effect is felt at, with the arc applied, and the phase it is in
 ---@param settings table @ Sub-status settings
 ---@param statusData PlayerStatus

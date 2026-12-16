@@ -87,6 +87,7 @@ loader {
 
     "client:effect_manager/queue.lua",
     "client:effect_manager/timing.lua",
+    "client:effect_manager/visual_doses.lua",
     "client:effect_manager/main.lua",
     "client:effect_manager/hold.lua",
     "client:effect_manager/effects/screenEffect.lua",

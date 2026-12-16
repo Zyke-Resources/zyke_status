@@ -28,7 +28,7 @@ Config.Status.addiction = {
             {
                 threshold = 15.0,
                 notification = {value = "withdrawal3", play = "start"},
-                screenEffect = {value = "WeaponUpgrade", intensity = 0.5},
+                screenEffect = {value = "withdrawal", intensity = 0.5},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.25},
                 blockSprinting = true,
             },
@@ -57,7 +57,7 @@ Config.Status.addiction = {
             {
                 threshold = 5.0,
                 notification = {value = "withdrawal3", play = "start"},
-                screenEffect = {value = "WeaponUpgrade", intensity = 0.3},
+                screenEffect = {value = "withdrawal", intensity = 0.3},
             },
         },
     },
@@ -84,7 +84,7 @@ Config.Status.addiction = {
             {
                 threshold = 10.0,
                 notification = {value = "withdrawal3", play = "start"},
-                screenEffect = {value = "WeaponUpgrade", intensity = 0.4},
+                screenEffect = {value = "withdrawal", intensity = 0.4},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.15},
             },
         },
@@ -113,7 +113,7 @@ Config.Status.addiction = {
             {
                 threshold = 15.0,
                 notification = {value = "withdrawal3", play = "start"},
-                screenEffect = {value = "WeaponUpgrade", intensity = 0.6},
+                screenEffect = {value = "withdrawal", intensity = 0.6},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.2},
                 movementSpeed = 0.9,
                 blockSprinting = true,

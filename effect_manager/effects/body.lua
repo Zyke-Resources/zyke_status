@@ -61,14 +61,14 @@ local function setOverheated(state)
         Z.notify("overheating")
         AddToQueue("blurryVision", "body:overheat", nil, true, "prev")
         AddToQueue("stumble", "body:overheat", nil, 0.15, "prev")
-        SetEffectOverlay("body", "REDMIST_blend", 0.5, 5)
+        AddVisual("body:heat", "heat", {strength = 0.7, fadeIn = 3.0, fadeOut = 3.0})
 
         return
     end
 
     RemoveFromQueue("blurryVision", "body:overheat")
     RemoveFromQueue("stumble", "body:overheat")
-    ClearEffectOverlay("body")
+    RemoveVisual("body:heat")
 end
 
 local function stopBody()

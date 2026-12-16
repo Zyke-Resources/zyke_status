@@ -1,5 +1,5 @@
--- Shakes the camera
---- Different intensity is to be added in the future, based on your effect status
+-- Shakes the camera. A status's shake glides from the intensity of its threshold to that of the next one with the same
+-- shake as the felt value rises, instead of stepping up at each threshold
 
 -- Possible issues
 -- If someone else is using the shaking, it may be overriden, perhaps check and make sure it is still played, possible suspects are recoil systems
@@ -8,28 +8,46 @@
 ---@field value string
 ---@field intensity number
 
+local defaultShakeType = "DRUNK_SHAKE"
+-- Smallest change of intensity worth setting again
+local intensityStep = 0.01
+
 local currShakeType = nil
 local currShakeIntensity = nil
 
-RegisterQueueKey("cameraShaking", {
-    ---@param val CameraShakingValue | string | boolean
-    ---@return CameraShakingValue
-    normalize = function(val)
-        local _type = type(val)
-        local defaultShakeType = "DRUNK_SHAKE"
+---@param val CameraShakingValue | string | boolean | table
+---@return CameraShakingValue
+local function normalizeShake(val)
+    local _type = type(val)
 
-        if (_type == "string") then
-            return {value = val or defaultShakeType, intensity = 1.0}
-        elseif (_type == "table") then
-            return {
-                value = val.value or defaultShakeType,
-                intensity = val.intensity or 1.0
-            }
-        elseif (_type == "boolean") then
-            return {value = val and defaultShakeType or nil, intensity = 1.0}
-            ---@diagnostic disable-next-line: missing-return @ table or string, always returns something
-        end
-    end,
+    if (_type == "string") then
+        return {value = val or defaultShakeType, intensity = 1.0}
+    elseif (_type == "table") then
+        return {
+            value = val.value or defaultShakeType,
+            intensity = val.intensity or 1.0
+        }
+    end
+
+    return {value = defaultShakeType, intensity = 1.0}
+end
+
+-- The intensity now, part way to the next threshold's shake of the same type
+---@param val CameraShakingValue
+---@param queueId string
+---@return number
+local function getGlidedIntensity(val, queueId)
+    local progress, nextValue = GetThresholdGlide(queueId, "cameraShaking")
+    if (not nextValue) then return val.intensity end
+
+    local nextShake = normalizeShake(nextValue)
+    if (nextShake.value ~= val.value) then return val.intensity end
+
+    return val.intensity + (nextShake.intensity - val.intensity) * progress
+end
+
+RegisterQueueKey("cameraShaking", {
+    normalize = normalizeShake,
     ---@param val1 CameraShakingValue
     ---@param val2 CameraShakingValue
     ---@param thresholdIdx1 integer
@@ -49,30 +67,38 @@ RegisterQueueKey("cameraShaking", {
         else return 0 end
     end,
     ---@param val CameraShakingValue
-    onStart = function(val)
+    ---@param queueId string
+    onStart = function(val, queueId)
         currShakeType = val.value
-        currShakeIntensity = val.intensity
+        currShakeIntensity = getGlidedIntensity(val, queueId)
 
         ShakeGameplayCam(currShakeType, currShakeIntensity)
     end,
     ---@param val CameraShakingValue
-    onTick = function(val)
-        if (currShakeType == val.value and currShakeIntensity ~= val.intensity) then
-            SetGameplayCamShakeAmplitude(val.intensity)
-        elseif (currShakeType ~= val.value) then
-            ShakeGameplayCam(val.value, val.intensity)
+    ---@param queueId string
+    onTick = function(val, queueId)
+        local intensity = getGlidedIntensity(val, queueId)
+
+        if (currShakeType ~= val.value) then
+            ShakeGameplayCam(val.value, intensity)
+        elseif (math.abs(intensity - (currShakeIntensity or 0.0)) >= intensityStep) then
+            SetGameplayCamShakeAmplitude(intensity)
+        else
+            return
         end
 
         currShakeType = val.value
-        currShakeIntensity = val.intensity
+        currShakeIntensity = intensity
     end,
     reset = function()
         StopGameplayCamShaking(false)
+
         currShakeType = nil
         currShakeIntensity = nil
     end,
     onResourceStop = function()
         StopGameplayCamShaking(false)
+
         currShakeType = nil
         currShakeIntensity = nil
     end

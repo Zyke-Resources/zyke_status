@@ -11,8 +11,8 @@ Config.DrugEffects = {
         -- Rushes, the sound drops out and rings
         rush = "DEATH_SCENE",
     },
-    -- Timecycle modifier laid over the screen for tunnel vision, on top of the status's own screen effect
-    tunnel = "rply_vignette",
+    -- Preset of the visual layer for tunnel vision, on top of the status's own screen effect
+    tunnel = "tunnel",
     -- Poses a slump, blackout or overdose holds, a pose without an exit gets up through a short ragdoll
     poses = {
         sit = {
@@ -32,6 +32,7 @@ Config.DrugEffects = {
     },
     trip = {
         -- Colours a trip pulses through in order, by the palette name a trip effect gives
+        -- Each is a name from Config.Visuals.colours or a "#rrggbb" colour
         palettes = {
             acid = {"glasses_pink", "glasses_green", "glasses_blue", "glasses_orange", "glasses_purple", "glasses_yellow"},
             soft = {"glasses_green", "glasses_yellow", "glasses_blue"},

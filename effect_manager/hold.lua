@@ -1,5 +1,5 @@
--- Shared client pieces of the drug effects: the screen overlay and audio scenes several effects ask for, and the hold
--- that puts the player on the ground with their input blocked for a slump, blackout or overdose
+-- Shared client pieces of the drug effects: the audio scenes several effects ask for, and the hold that puts the
+-- player on the ground with their input blocked for a slump, blackout or overdose
 -- One hold runs at a time, a stronger kind replaces a weaker one and a weaker one waits for its turn to be asked again
 
 local effectSettings = Config.DrugEffects
@@ -12,70 +12,6 @@ local holdPriority = {slump = 1, blackout = 2, overdose = 3}
 local allowedControls = {199, 200, 245, 249}
 -- Look, allowed unless the camera drifts
 local lookControls = {1, 2}
-
----@class OverlayRequest
----@field name string
----@field strength number
----@field priority integer
-
--- By owner, the highest priority shows
----@type table<string, OverlayRequest>
-local overlays = {}
-local shownOverlay = nil
-
-local function applyOverlay()
-    local top = nil
-
-    for _, request in pairs(overlays) do
-        if (not top or request.priority > top.priority) then
-            top = request
-        end
-    end
-
-    if (not top) then
-        if (shownOverlay) then ClearExtraTimecycleModifier() end
-
-        shownOverlay = nil
-
-        return
-    end
-
-    if (shownOverlay ~= top.name) then
-        SetExtraTimecycleModifier(top.name)
-
-        shownOverlay = top.name
-    end
-
-    SetExtraTimecycleModifierStrength(top.strength)
-end
-
--- Lays a timecycle modifier over the screen effect, on GTA's second timecycle slot
----@param owner string
----@param name string
----@param strength number
----@param priority integer
-function SetEffectOverlay(owner, name, strength, priority)
-    local request = overlays[owner]
-
-    if (request) then
-        request.name = name
-        request.strength = strength
-        request.priority = priority
-    else
-        overlays[owner] = {name = name, strength = strength, priority = priority}
-    end
-
-    applyOverlay()
-end
-
----@param owner string
-function ClearEffectOverlay(owner)
-    if (not overlays[owner]) then return end
-
-    overlays[owner] = nil
-
-    applyOverlay()
-end
 
 -- Owners of each audio scene we started, a scene stops once its last owner lets go
 ---@type table<string, table<string, true>>
@@ -215,7 +151,9 @@ local function startHoldEffects(hold)
     local options = hold.options
 
     if (options.muffle) then PushAudioScene("hold", effectSettings.audio.muffle) end
-    if (options.tunnel and options.tunnel > 0.0) then SetEffectOverlay("hold", effectSettings.tunnel, options.tunnel, 20) end
+    if (options.tunnel and options.tunnel > 0.0) then
+        AddVisual("hold:tunnel", effectSettings.tunnel, {strength = options.tunnel, fadeIn = 1.5, fadeOut = 2.0})
+    end
 
     LocalPlayer.state:set("zyke_status:hold", hold.kind, true)
 end
@@ -223,7 +161,7 @@ end
 ---@param hold ActiveHold
 local function stopHoldEffects(hold)
     PopAudioScene("hold", effectSettings.audio.muffle)
-    ClearEffectOverlay("hold")
+    RemoveVisual("hold:tunnel")
 
     LocalPlayer.state:set("zyke_status:hold", nil, true)
 end
@@ -380,8 +318,6 @@ end)
 
 AddEventHandler("onResourceStop", function(resName)
     if (resName ~= ResName) then return end
-
-    ClearExtraTimecycleModifier()
 
     for scene in pairs(audioScenes) do
         StopAudioScene(scene)

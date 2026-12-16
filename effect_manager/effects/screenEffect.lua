@@ -1,97 +1,27 @@
--- We utilize timecyclemods since it offers the best variety of screen effects
+-- Screen effects other resources and combinations queue directly, drawn by the visual layer (client/visuals.lua). A
+-- status's own look follows its felt value in effect_manager/visual_doses.lua instead. Every source adds its own layer,
+-- so several effects blend together instead of one hiding the others
 
 ---@class ScreenEffectValue
----@field value string
----@field intensity number
+---@field value string @ Preset of the visual layer, or a timecycle name from Config.Visuals.timecycles
+---@field intensity number @ 1.0 is strong (~0.75 strength), higher values ease smoothly towards 1.0
 
-local currScreenEffect = nil
-local currIntensity = nil
-local transitionStartTime = nil
-local TRANSITION_DURATION = 2.0 -- Duration in seconds for the transition (SetTransitionTimecycleModifier uses half-seconds, so 4.0 = 2.0s)
-local fadingOut = false
+-- Seconds
+local fadeSeconds = 2.0
+local stepFadeSeconds = 1.5
 
--- Ensures that the correct screen effect is being played
----@param screenEffect ScreenEffectValue
-local function ensureScreenEffect(screenEffect)
-    local name = screenEffect.value
-    local intensity = screenEffect.intensity
-    local currentTime = GetGameTimer() / 1000.0
+local strengthStep = 0.015
 
-    -- Cancel fade-out if a new effect is requested
-    if (fadingOut) then
-        fadingOut = false
-        Z.debug("Cancelling fade-out, new effect requested.")
+-- Strength of each layer on screen, by layer id
+---@type table<string, number>
+local shown = {}
+
+local function clearScreenEffects()
+    for id in pairs(shown) do
+        RemoveVisual(id, fadeSeconds)
     end
 
-    -- Check if we're still in the transition period
-    local inTransition = transitionStartTime ~= nil and (currentTime - transitionStartTime) < TRANSITION_DURATION
-
-    -- If we're in a transition
-    if (inTransition) then
-        -- Allow upgrading to higher intensity of the same effect during transition
-        -- This handles the case where multiple thresholds are triggered rapidly
-        if (name == currScreenEffect and intensity > currIntensity) then
-            Z.debug(("Upgrading timecycle (screen) effect %s from intensity %.2f to %.2f during transition."):format(name, currIntensity, intensity))
-            SetTimecycleModifierStrength(intensity)
-            currIntensity = intensity
-        end
-
-        -- Otherwise, block all changes during transition
-        return
-    end
-
-    -- Only check GetTimecycleModifierIndex() if we're not in a transition
-    -- It detects as -1 even if we're fading into a new effect
-    local modifierMissing = GetTimecycleModifierIndex() == -1
-
-    if (currScreenEffect ~= name or currIntensity ~= intensity or modifierMissing) then
-        if (currScreenEffect ~= nil) then
-            ClearTimecycleModifier()
-        end
-
-        Z.debug(("Now playing timecycle (screen) effect %s with intensity %.2f."):format(name, intensity))
-        SetTransitionTimecycleModifier(name, TRANSITION_DURATION)
-        SetTimecycleModifierStrength(intensity)
-        currScreenEffect = name
-        currIntensity = intensity
-        transitionStartTime = currentTime
-    end
-end
-
-local function clearScreenEffect()
-    if (currScreenEffect ~= nil) then
-        Z.debug("Clearing timcycle (screen) effect with transition.")
-
-        local startIntensity = currIntensity
-        local fadeStartTime = GetGameTimer() / 1000.0
-        fadingOut = true
-
-        -- Gradually fade out over the transition duration
-        CreateThread(function()
-            while fadingOut do
-                local currentTime = GetGameTimer() / 1000.0
-                local elapsed = currentTime - fadeStartTime
-
-                if elapsed >= TRANSITION_DURATION then
-                    -- Fade complete, clear the modifier
-                    ClearTimecycleModifier()
-                    fadingOut = false
-                    break
-                end
-
-                -- Calculate fade progress (1.0 to 0.0)
-                local progress = 1.0 - (elapsed / TRANSITION_DURATION)
-                local newIntensity = startIntensity * progress
-                SetTimecycleModifierStrength(newIntensity)
-
-                Wait(50) -- Update every 50ms for smooth fade
-            end
-        end)
-    end
-
-    currScreenEffect = nil
-    currIntensity = nil
-    transitionStartTime = nil
+    shown = {}
 end
 
 RegisterQueueKey("screenEffect", {
@@ -125,15 +55,36 @@ RegisterQueueKey("screenEffect", {
         elseif (thresholdIdx1 < thresholdIdx2) then return 1
         else return 0 end
     end,
-    ---@param val ScreenEffectValue
-    onTick = function(val)
-        ensureScreenEffect(val)
-    end,
-    onResourceStop = function()
-        ClearTimecycleModifier()
-        clearScreenEffect()
+    onTickAll = function(entries)
+        local wanted = {}
+
+        for source, entry in pairs(GetStrongestPerSource("screenEffect", entries)) do
+            -- The look is part of the id, so a status that changes its look fades from one to the other
+            local id = ("screenEffect:%s:%s"):format(source, entry.value.value)
+            local strength = IntensityToStrength(entry.value.intensity)
+
+            wanted[id] = true
+
+            if (not shown[id]) then
+                AddVisual(id, entry.value.value, {strength = strength, fadeIn = fadeSeconds, fadeOut = fadeSeconds})
+
+                shown[id] = strength
+            elseif (math.abs(shown[id] - strength) >= strengthStep) then
+                SetVisual(id, {strength = strength, fade = stepFadeSeconds})
+
+                shown[id] = strength
+            end
+        end
+
+        for id in pairs(shown) do
+            if (not wanted[id]) then
+                RemoveVisual(id, fadeSeconds)
+
+                shown[id] = nil
+            end
+        end
     end,
     reset = function()
-        clearScreenEffect()
-    end
+        clearScreenEffects()
+    end,
 })

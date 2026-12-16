@@ -10,12 +10,12 @@ Config.Status.poisoning = {
             {
                 threshold = 5.0,
                 notification = {value = "poisoning1", play = "start"},
-                screenEffect = {value = "drug_wobbly", intensity = 0.4},
+                screenEffect = {value = "poisoned", intensity = 0.4},
             },
             {
                 threshold = 20.0,
                 notification = {value = "poisoning2", play = "start"},
-                screenEffect = {value = "drug_wobbly", intensity = 0.7},
+                screenEffect = {value = "poisoned", intensity = 0.7},
                 stumble = 0.1,
                 -- Throws up once, then again every 50-100 seconds while poisoned, the clip carries its own retching sounds
                 -- force keeps it queued when a dose skips past this threshold
@@ -28,7 +28,7 @@ Config.Status.poisoning = {
             {
                 threshold = 45.0,
                 notification = {value = "poisoning3", play = "start"},
-                screenEffect = {value = "drug_wobbly", intensity = 1.0},
+                screenEffect = {value = "poisoned", intensity = 1.0},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.25},
                 blurryVision = true,
                 -- Stays for the thresholds above, the highest movementSpeed of all active effects wins
@@ -39,7 +39,7 @@ Config.Status.poisoning = {
             {
                 threshold = 70.0,
                 notification = {value = "poisoning4", play = "start"},
-                screenEffect = {value = "Drug_deadman", intensity = 0.8},
+                screenEffect = {value = "deadman", intensity = 0.8},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.45},
                 blurryVision = true,
                 blockSprinting = true,
