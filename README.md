@@ -123,6 +123,127 @@ exports.zyke_status:RemoveFromStatus(plyId, {"poisoning"}, 100.0)
 
 A status `reaction` animation accepts `onFoot = true` to skip the animation while the player is in a vehicle; the sound still plays.
 
+# Drug Experiences
+
+Highs go beyond screen filters, adding physical holds, audio scenes, multi-stage dose arcs, drug combinations, and overdoses. Per-substance settings live in `statuses/high/config.lua`, while combinations, overdoses, and shared effect tuning live in `shared/drug_effects.lua`. Every new key is optional, so older configs continue to load without changes.
+
+## Effect Types
+
+New threshold keys available to any status alongside `screenEffect`, `walkingStyle`, and existing effects. Each can be toggled server-wide under `Config.Settings.effects`.
+
+| Key | Behavior | Format |
+| --- | --- | --- |
+| `slump` | Forces a sitting or lying pose with movement, look, and controls locked (chat, pause, and push-to-talk remain enabled), muffled audio, slow camera drift, and tunnel vision. Ends after `duration` and can repeat after `cooldown` while active. Visible to other players | `{pose = "sit" or "lie", duration = {40, 70}, cooldown = {60, 120}, chance = 1.0, tunnel = 0.8, muffle = true, drift = true, notification = "slumpStart"}` (seconds; `notification = false` for none) |
+| `blackout` | Fades to black, drops the player to the ground while game time continues, flashes a brief glimpse halfway through, then wakes them with the last remembered time and the current time | `{duration = {30, 50}, cooldown = {300, 600}, chance = 1.0, pose = "lie"}` |
+| `trip` | Pulses colour washes over the world on top of the status's screen effect (blending when two highs overlap) and spawns client-only hallucinations (animals fading in at the edge of view, or nearby pedestrians briefly appearing as animals) | `{palette = "acid", strength = 0.6, speed = 6.0, visions = 0.1}` (`speed` in seconds per colour; `visions` chance rolled every 12s) |
+| `rush` | Short burst of distorted audio, white flashes, camera wobble, and a chance to fall over on foot. Triggers on threshold entry and again on every new dose (such as each balloon) | `{duration = {6, 9}, fall = 0.3, flash = 0.8, shake = 1.0, tint = "BeastLaunch01"}` (`tint` optional) |
+| `body` | Tracks stimulant body heat. Dancing (any played animation on foot) or running indoors or in hot clear weather builds heat; at `100`, the player overheats (blurred vision, stumbling, health and thirst drain) until resting. `thirst` also drains thirst per hour on the server | `{overheat = 1.0, thirst = 30.0}` |
+| `face` | Sets the idle facial mood (such as a grin or heavy eyelids) | `"mood_happy_1"` (clip from `facials@gen_male@base`) |
+
+Additional threshold options:
+
+-   `reaction.facial`: `{dict = "facials@gen_male@base", clip = "effort_1"}` plays a facial animation over any active body clip (such as MDMA jaw clenching).
+-   `notification.play = "stop"`: fires when the status drops back below the threshold (such as the mephedrone comedown redose urge).
+
+Shared settings in `Config.DrugEffects` control the audio scenes (set any to `false` to disable), the tunnel vision modifier, hold poses, trip palettes, vision models, and overheating rates.
+
+## Dose Arcs
+
+Highs can define an `arc` beside `value` and `effect` so thresholds follow elapsed time since dosing instead of raw value alone:
+
+```lua
+-- Seconds: starts at 15% of value, reaches 100% after 120s, holds for 900s after the last dose,
+-- then fades to 50% over 900s while the underlying value drains normally
+arc = {onset = 120, onsetStart = 0.15, peak = 900, comedown = 900, comedownLevel = 0.5},
+```
+
+The server timestamps every dose of a `high` or `drunk` (`dosedAt`, plus `since` for the first dose from `0`), so arcs persist across relogs. Health damage, overdoses, and the body record always use the raw value.
+
+## Substances
+
+| Substance | Summary |
+| --- | --- |
+| `ketamine` | Floaty and detached; `70+` triggers a k-hole (seated and immobilized for 45-75s); `90+` forces lying down |
+| `mdma` | 45s onset, warm pulses, grin, jaw clench, faster movement, thirst drain, and overheating while dancing in the heat |
+| `lsd` | 2-minute onset, dose-scaled colour pulses, peak hallucinations, and a gradual comedown |
+| `phenethylamine` (2C-B) | Lighter, shorter, more colourful trip paired with MDMA-style body warmth |
+| `psilocybin` | Slow, soft trip with breathing and wobbling visuals at the peak |
+| `dmt` | Hits within seconds with intense colours and visions; `60+` sits the player down for the breakthrough |
+| `ghb` | Alcohol-like at low doses, then heavy and sedating; `80+` triggers blackouts |
+| `n2o` | Every balloon triggers a short rush with a chance to fall over |
+| `nitrite` (poppers) | 30-60s head rush with a red flush |
+| `inhalant` | Harsher rush and fall risk, progressing to lying down at high values |
+| `salvia` | Tilted perspective and a rush, followed by lying on the ground |
+| `cathinone` (mephedrone) | Short, sharp stimulant with jaw clenching and a comedown prompt to redose |
+| `pcp`, `amphetamine`, `cocaine`, `crack`, `meth` | Previous behavior plus facial moods, a short rush for `crack`, and jaw clenching plus thirst for `amphetamine` |
+
+## Combinations
+
+Defined in `Config.Combinations`. A combination activates when all listed `statuses` (or at least `count` of them) are at or above `min`. While active, its `effect` queues like a threshold, `notification` fires once on start, `damage` multiplies threshold health damage, and `overdose` multiplies overdose load.
+
+| Combination | Statuses | Effect |
+| --- | --- | --- |
+| `candyFlip` | LSD + MDMA | Warm, bright, euphoric trip |
+| `kittyFlip` | Ketamine + MDMA | Floaty, high-heat trip (damage x1.25) |
+| `nexusFlip` | 2C-B + MDMA | Vibrant club psychedelic |
+| `hippieFlip` | Mushrooms + MDMA | Warm psychedelic trip |
+| `stonerKitty` | Ketamine + cannabis | Couch-lock with periodic seated slumps |
+| `ghbAlcohol` | GHB + `drunk` | Blackouts (damage x2, overdose x1.8) |
+| `opioidBenzo`, `ghbDepressant` | Any two of opioid, fentanyl, lean, benzodiazepine (and GHB) | Heavy respiratory risk (damage x2, overdose x1.75) |
+| `ketamineAlcohol` | Ketamine + `drunk` | Lying slumps (damage x1.5, overdose x1.4) |
+| `speedball` | Cocaine or crack + an opioid | Severe strain (damage x1.75, overdose x1.5) |
+| `stimulantStack` | Any two of cocaine, crack, meth, amphetamine, MDMA, mephedrone | Shaking and overheating (damage x1.5, overdose x1.35) |
+| `poppersAlcohol` | Poppers + `drunk` | Intense rush with high fall chance (damage x1.5) |
+
+## Overdoses
+
+Overdoses are evaluated server side from `Config.Overdose`. Each substance in `Config.Overdose.substances` defines an `at` value, and its load is `(value / at) * highestActiveOverdoseMultiplier`. Players receive a warning at `warnAt` (`0.8`) and overdose at `1.0`. For example, GHB at `55` is safe alone (`0.61`), but overdoses when combined with alcohol (`0.61 * 1.8 = 1.1`).
+
+Outcome is controlled by `Config.Overdose.mode`:
+
+-   `"down"` (default): The player collapses (lying for depressants, convulsing first for stimulants) and cannot move until revived. If nobody helps within `waitForHelp` seconds, `afterWaiting` chooses between `"kill"` (hands off to your death script) and `"recover"` (lets them wake up). If `zyke_lib` finds no death script, `afterWaitingWithoutDeathScript` (default `"recover"`) is used instead.
+-   `"kill"`: Sets health to `0` so your death script handles it immediately.
+
+Reviving reduces every listed substance so its effective load (including active combinations) drops to `reviveTo` (`0.5`), preventing an immediate re-overdose, and grants `reviveGrace` (`120`s) of immunity to slumps and blackouts. Revives are triggered by:
+
+-   Your death script via `zyke_lib` (`Z.medical.onRevive` and `onRespawn`), plus built-in heal hooks (`HealPlayer`, `/heal`, txAdmin, `wasabi_ambulance_v2`).
+-   Any server script using the exports or event below:
+
+```lua
+-- Revive an overdosed player (returns false if they are not overdosed)
+exports.zyke_status:ReviveOverdose(plyId)
+TriggerEvent("zyke_status:ReviveOverdose", plyId) -- Server-only event equivalent
+
+exports.zyke_status:IsOverdosed(plyId) -- boolean
+exports.zyke_status:GetOverdose(plyId) -- {status = "high.ghb", kind = "depressant", since = os.time()} or nil
+exports.zyke_status:GetOverdoseLoad(plyId) -- 0.0+, where 1.0 triggers an overdose
+
+-- Server events for tracking overdoses (for example, EMS alerts)
+AddEventHandler("zyke_status:OnOverdose", function(plyId, status, kind) end)
+AddEventHandler("zyke_status:OnOverdoseEnd", function(plyId, reason) end) -- "revived", "recovered", "healed", "reset", "died", "left", "dropped"
+```
+
+The client receives `zyke_status:OnOverdose` and `zyke_status:OnOverdoseEnd` (without `plyId`), exposes `exports.zyke_status:IsOverdosed()`, and syncs `Player(plyId).state["zyke_status:overdose"]` as `{status, kind}` while active.
+
+## Hold, Phase & Heat Exports
+
+```lua
+-- Server: end a player's slump or blackout early (returns false if none is active)
+exports.zyke_status:WakePlayer(plyId)
+
+-- Client: end the local player's slump/blackout, or query the active hold ("slump", "blackout", "overdose", or nil)
+exports.zyke_status:EndSlump()
+exports.zyke_status:GetActiveHold()
+
+-- Client: query a high's current phase ("onset", "peak", or "comedown") and felt value
+local phase, felt = exports.zyke_status:GetHighPhase("lsd")
+
+-- Client: query stimulant body heat (60 warns, 100+ overheats)
+local heat = exports.zyke_status:GetBodyHeat()
+```
+
+`Player(plyId).state["zyke_status:hold"]` mirrors the active hold type for any client or server script to read.
+
 # Planned TODO
 
 ## Outside Use

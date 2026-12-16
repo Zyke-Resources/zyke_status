@@ -19,6 +19,7 @@ files {
 
 -- zyke_lib systems this resource uses, zyke_lib only waits for these while it starts
 zyke_systems {
+    "death",
     "framework",
     "notification",
 }
@@ -34,7 +35,9 @@ loader {
 
     -- Shared files
     "shared/config.lua",
+    "shared/drug_effects.lua",
     "shared/functions.lua",
+    "shared/combinations.lua",
 
     -- Server only
     "server/database.lua",
@@ -53,6 +56,9 @@ loader {
 
     "server/direct_effects/functions.lua",
     "server/direct_effects/events.lua",
+
+    "server/overdose.lua",
+    "server/drug_effects.lua",
 
     "dev/server/main.lua",
     "shortcuts/server.lua",
@@ -74,7 +80,9 @@ loader {
     "client/commands/check_stress.lua",
 
     "client:effect_manager/queue.lua",
+    "client:effect_manager/timing.lua",
     "client:effect_manager/main.lua",
+    "client:effect_manager/hold.lua",
     "client:effect_manager/effects/screenEffect.lua",
     "client:effect_manager/effects/movementSpeed.lua",
     "client:effect_manager/effects/walkingStyle.lua",
@@ -85,6 +93,14 @@ loader {
     "client:effect_manager/effects/blockSprinting.lua",
     "client:effect_manager/effects/stumble.lua",
     "client:effect_manager/effects/reaction.lua",
+    "client:effect_manager/effects/slump.lua",
+    "client:effect_manager/effects/blackout.lua",
+    "client:effect_manager/effects/trip.lua",
+    "client:effect_manager/effects/rush.lua",
+    "client:effect_manager/effects/body.lua",
+    "client:effect_manager/effects/face.lua",
+
+    "client/overdose.lua",
 
     "client/small_resources/driving.lua",
     "client/small_resources/shooting.lua",

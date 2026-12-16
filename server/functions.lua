@@ -286,6 +286,9 @@ function SetStatusValue(plyId, statusNames, amount, skipEnsuring)
         if (hasRemoved) then
             -- Setting a status higher is a dose of the difference
             RecordDose(plyId, statusNames, amount - prevValue)
+
+            if (amount > prevValue) then OnStatusDosed(plyId, statusNames, prevValue) end
+
             SyncPlayerStatus(plyId, statusNames[1])
             NotifyStatusDecrease(plyId, statusNames, prevValue)
         end
@@ -339,6 +342,7 @@ function AddToStatus(plyId, statusNames, amount, skipEnsuring)
         EnsurePlayerSubStatus(plyId, statusNames)
     end
 
+    local prevValue = GetStatus(plyId, statusNames)
     local hasAdded = Cache.existingStatuses[statusNames[1]].onAdd(plyId, statusNames, amount)
     if (IsStatusPriority(statusNames[1], statusNames[2])) then
         AddPriorityPlayer(plyId)
@@ -346,6 +350,7 @@ function AddToStatus(plyId, statusNames, amount, skipEnsuring)
 
     if (hasAdded) then
         RecordDose(plyId, statusNames, amount)
+        OnStatusDosed(plyId, statusNames, prevValue)
         SyncPlayerStatus(plyId, statusNames[1])
     end
 end
@@ -402,6 +407,8 @@ function ResetStatuses(plyId)
 
         SyncPlayerStatus(plyId, primary)
     end
+
+    EndOverdose(plyId, "reset")
 end
 
 exports("ResetStatuses", ResetStatuses)
@@ -424,6 +431,8 @@ function SoftResetStatuses(plyId)
 
         SyncPlayerStatus(plyId, primary)
     end
+
+    EndOverdose(plyId, "reset")
 end
 
 exports("SoftResetStatuses", SoftResetStatuses)
@@ -436,6 +445,7 @@ local playerHealAuth = {}
 function HealPlayer(plyId)
     Z.debug(("[HEALING] Healing %s"):format(plyId))
 
+    EndOverdose(plyId, "healed")
     SoftResetStatuses(plyId)
 
     -- Slightly unsafe event due to FiveM limitations, however, we do warn about heals that are not properly ran

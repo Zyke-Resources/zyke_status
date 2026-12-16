@@ -121,6 +121,13 @@ Config.Settings = {
         strength = true,
         stumble = true,
         walkingStyle = true,
+        -- The drug experiences, see shared/drug_effects.lua and the README, a key missing here counts as true
+        slump = true,
+        blackout = true,
+        trip = true,
+        rush = true,
+        body = true,
+        face = true,
     },
     commands = {
         heal = {

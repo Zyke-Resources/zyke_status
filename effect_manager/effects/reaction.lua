@@ -32,15 +32,21 @@ clearReactionState()
 ---@field volume number
 ---@field distance number
 
+---@class ReactionFacialValue
+---@field dict string
+---@field clip string
+
 ---@class ReactionValue
 ---@field animation? ReactionAnimationValue
 ---@field sound? ReactionSoundValue
+---@field facial? ReactionFacialValue @ A facial clip, such as a clenched jaw, played over whatever the body does
 ---@field loop? ReactionAnimationLoopSettings
 
 ---@class CurrentReactionData
 ---@field id string
 ---@field animation? ReactionAnimationValue
 ---@field sound? ReactionSoundValue
+---@field facial? ReactionFacialValue
 ---@field loop? ReactionAnimationLoopSettings
 ---@field lastStartedPlaying integer
 ---@field playCounter integer
@@ -105,6 +111,9 @@ _TaskPlayAnim = TaskPlayAnim
 local function playReactionAnimation(val, queueId)
 	if (not val.animation) then return end
 	if (val.animation.onFoot and IsPedInAnyVehicle(PlayerPedId(), false)) then return end
+
+	-- A slump, blackout or overdose holds its own pose
+	if (GetActiveHold()) then return end
 
 	local animData = val.animation
 
@@ -213,6 +222,15 @@ local function ensureReaction(val, queueId)
 		playReactionAnimation(val, queueId)
 	end
 
+	if (val.facial and Z.loadDict(val.facial.dict)) then
+		PlayFacialAnim(PlayerPedId(), val.facial.clip, val.facial.dict)
+	end
+
+	-- A reaction without a body clip counts its plays here, so one without a loop plays once
+	if (not hasAnimation) then
+		reactionData.playCounter += 1
+	end
+
 	-- Calculate loop delay
 	local loop = val.loop or reactionData.loop
 	if (loop ~= nil) then
@@ -280,8 +298,8 @@ RegisterQueueKey("reaction", {
 		local hasAnimation = val.animation ~= nil
 		local hasSound = val.sound ~= nil
 
-		if (not hasAnimation and not hasSound) then
-			Z.debug("^1[zyke_status] Reaction effect must have at least one of 'animation' or 'sound' defined^7")
+		if (not hasAnimation and not hasSound and not val.facial) then
+			Z.debug("^1[zyke_status] Reaction effect must have at least one of 'animation', 'sound' or 'facial' defined^7")
 		end
 
 		local normalized = {}
@@ -313,6 +331,10 @@ RegisterQueueKey("reaction", {
 				volume = val.sound.volume or 0.3,
 				distance = val.sound.distance or 10.0,
 			}
+		end
+
+		if (val.facial) then
+			normalized.facial = {dict = val.facial.dict, clip = val.facial.clip}
 		end
 
 		if (val.loop) then

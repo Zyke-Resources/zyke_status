@@ -12,10 +12,16 @@
 ---| "walkingStyle"
 ---| "stumble"
 ---| "reaction"
+---| "slump"
+---| "blackout"
+---| "trip"
+---| "rush"
+---| "body"
+---| "face"
 
 ---@alias QueueData { value: RichEffectValue }
 
----@alias RichEffectValue BlockJumpingValue | BlockSprintingValue | BlurryVisionValue | CameraShakingValue | MovementSpeedValue | ScreenEffectValue | StrengthValue | StumbleValue | WalkingStyleValue | ReactionValue
+---@alias RichEffectValue BlockJumpingValue | BlockSprintingValue | BlurryVisionValue | CameraShakingValue | MovementSpeedValue | ScreenEffectValue | StrengthValue | StumbleValue | WalkingStyleValue | ReactionValue | SlumpValue | BlackoutValue | TripValue | RushValue | BodyValue | FaceValue
 
 ---@alias EffectValueInput string | number | boolean | RichEffectValue
 
@@ -116,7 +122,7 @@ end)
 ---@param queueKey QueueKey
 ---@param queueId string
 ---@param thresholdIdx? integer @Required if there is no value
----@param value? integer | number | string | boolean
+---@param value? EffectValueInput
 ---@param newThresholdToActivate? integer | "prev" @"prev" to keep, nil/0 to restore, integer to set, total seconds of all effects together before can start actually triggering them
 function AddToQueue(queueKey, queueId, thresholdIdx, value, newThresholdToActivate)
     if (Config.Settings.debug == true) then

@@ -7,6 +7,22 @@
 ---@type table<StatusName, integer>
 local prevThresholdIdxs = {}
 
+-- Combinations active on the last tick, by their key in Config.Combinations
+---@type table<string, Combination>
+local activeCombinations = {}
+
+-- We check to see if a translations exists, and if so, use it
+-- We also allow direct notification messages without any translations for easy of configuration
+---@param notif {value: string, type?: string}
+local function playNotification(notif)
+    local translation = Translations[notif.value]
+    if (not translation) then
+        Z.notify(notif.value, nil, nil, true, notif.type)
+    else
+        Z.notify(notif.value, notif.type)
+    end
+end
+
 -- We register and cache the effects, this way we can override and run custom functionality for specific drugs easily
 ---@param name StatusName
 function RegisterEffectFunctions(name)
@@ -61,14 +77,7 @@ function RegisterEffectFunctions(name)
                 --- but if you add the `force` option, it will play the last notification along with each notification that has the force option that you surpass
                 if (highestThresholdIdx == thresholdIdx or notif?.force) then
                     if (notif.play == "start") then
-                        -- We check to see if a translations exists, and if so, use it
-                        -- We also allow direct notification messages without any translations for easy of configuration
-                        local translation = Translations[notif.value]
-                        if (not translation) then
-                            Z.notify(notif.value, nil, nil, true, notif.type)
-                        else
-                            Z.notify(notif.value, notif.type)
-                        end
+                        playNotification(notif)
                     end
                 end
             end
@@ -77,11 +86,20 @@ function RegisterEffectFunctions(name)
             -- print("onTick", name, thresholdIdx, highestThresholdIdx)
 
             if (statusSettings.effect[thresholdIdx].damage and IsEffectEnabled("damage")) then
-                local amount = statusSettings.effect[thresholdIdx].damage * effectMultiplier
+                -- Dangerous combinations hurt more
+                local comboMultiplier = GetCombinationMultiplier(activeCombinations, name, "damage")
+                local amount = statusSettings.effect[thresholdIdx].damage * effectMultiplier * comboMultiplier
+
                 AddToStat("health", -amount)
             end
         end,
-        onStop = function(_, thresholdIdx, effectMultiplier)
+        onStop = function(_, thresholdIdx, _, highestThresholdIdx)
+            -- A "stop" notification plays when the value falls below its threshold, such as a craving on the way down
+            local notif = statusSettings.effect[thresholdIdx].notification
+            if (notif and notif.play == "stop" and highestThresholdIdx == thresholdIdx and IsEffectEnabled("notification")) then
+                playNotification(notif)
+            end
+
             local keys = GetExistingQueueKeys()
 
             for i = 1, #keys do
@@ -141,6 +159,63 @@ end
 ---@type table<StatusName, {value: number, thresholdIdx: integer}>
 local prevEffects = {} -- Keep track of previous effects
 
+-- The status data its thresholds are checked against, a status with an `arc` is felt by the time since its doses
+---@param primary PrimaryName
+---@param secondary SecondaryName
+---@param statusData PlayerStatus
+---@return PlayerStatus | {value: number}
+local function getFeltStatusData(primary, secondary, statusData)
+    if (not statusData.dosedAt) then return statusData end
+
+    local settings = GetStatusSettings(primary, secondary)
+    if (not settings or not settings.arc) then return statusData end
+
+    return {value = (GetFeltValue(settings, statusData))}
+end
+
+---@param name string
+---@param combination Combination
+local function startCombination(name, combination)
+    local queueId = "combo." .. name
+
+    for queueKey, value in pairs(combination.effect or {}) do
+        if (IsEffectEnabled(queueKey) and not DoseKeyExistsInQueueKey(queueKey, queueId)) then
+            AddToQueue(queueKey, queueId, nil, value)
+        end
+    end
+
+    if (combination.notification and IsEffectEnabled("notification")) then
+        Z.notify(combination.notification)
+    end
+end
+
+---@param name string
+---@param combination Combination
+local function stopCombination(name, combination)
+    local queueId = "combo." .. name
+
+    for queueKey in pairs(combination.effect or {}) do
+        if (DoseKeyExistsInQueueKey(queueKey, queueId)) then
+            RemoveFromQueue(queueKey, queueId)
+        end
+    end
+end
+
+-- Queues the effects of the combinations that started and removes those of the ones that ended
+local function updateCombinations()
+    local combinations = GetActiveCombinations(CreateStatusValueReader(Cache.statuses))
+
+    for name, combination in pairs(activeCombinations) do
+        if (not combinations[name]) then stopCombination(name, combination) end
+    end
+
+    for name, combination in pairs(combinations) do
+        if (not activeCombinations[name]) then startCombination(name, combination) end
+    end
+
+    activeCombinations = combinations
+end
+
 ---@type number | nil
 local lastProcessedStatuses = nil
 local loopId = nil -- Current loop id that should remain active
@@ -185,7 +260,7 @@ AddEventHandler("zyke_status:OnStatusFetched", function()
             -- Loop and check our value to the config required value to perform an effect
             for statusType, statusTypeData in pairs(Cache.statuses) do
                 for statusName, statusData in pairs(statusTypeData.values) do
-                    local thresholdIdx = GetEffectThreshold(statusType .. "." .. statusName, statusData)
+                    local thresholdIdx = GetEffectThreshold(statusType .. "." .. statusName, getFeltStatusData(statusType, statusName, statusData))
 
                     if (thresholdIdx ~= -1) then
                         availableEffects[statusType .. "." .. statusName] = {
@@ -236,6 +311,8 @@ AddEventHandler("zyke_status:OnStatusFetched", function()
             end
 
             prevEffects = availableEffects
+
+            updateCombinations()
         end
 
         processingStatuses = false
@@ -256,6 +333,7 @@ AddEventHandler("zyke_lib:OnCharacterLogout", function()
     lastProcessedStatuses = nil
     prevEffects = {}
     prevThresholdIdxs = {}
+    activeCombinations = {}
 end)
 
 AddEventHandler("zyke_status:OnPlayerStatusFrozen", function()
@@ -263,4 +341,5 @@ AddEventHandler("zyke_status:OnPlayerStatusFrozen", function()
     lastProcessedStatuses = nil
     prevEffects = {}
     prevThresholdIdxs = {}
+    activeCombinations = {}
 end)

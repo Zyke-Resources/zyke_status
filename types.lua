@@ -1,5 +1,7 @@
 ---@class PlayerStatus
 ---@field value number @0-100
+---@field dosedAt? OsTime @ Last dose, only on timed statuses
+---@field since? OsTime @ First dose since the value was last empty, only on timed statuses
 
 ---@class AddictionStatus
 ---@field value number @100-0, satisfaction
@@ -26,6 +28,7 @@
 ---@field multi? boolean @One entry per substance, ex. high.cocaine
 ---@field reversed? boolean @Starts at 100.0 and counts down, ex. hunger
 ---@field values? table<string, any> @Extra values every entry holds next to `value`
+---@field timed? boolean @Keeps when each entry was dosed, for effects that follow the time since a dose
 
 -- Hook overrides for RegisterStatusType, omitted hooks use the defaults
 ---@class StatusFunctions
