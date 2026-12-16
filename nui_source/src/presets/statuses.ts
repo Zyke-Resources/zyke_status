@@ -1,8 +1,8 @@
 import { heartbeat, jitter, nods, swell } from "./animate";
-import { early, gate, ramp } from "./curves";
+import { bell, early, gate, ramp } from "./curves";
 import { rgb, type Preset } from "./types";
 
-// The looks of the statuses that are no drug: drink, cold, hunger, thirst, stress, withdrawal, fumes and poisoning
+// The looks of the statuses that are no drug: drink, caffeine, cold, hunger, thirst, stress, withdrawal, fumes and poisoning
 
 export const statusPresets: Record<string, Preset> = {
     drunkLight: {
@@ -21,6 +21,38 @@ export const statusPresets: Record<string, Preset> = {
         curves: { tunnel: ramp(0.4, 1), blink: gate(0.42, 0.92, 0.85) },
         speed: 0.85,
         animate: (ctx) => ({ blink: nods(ctx, [7, 14], 0.7) }),
+    },
+    // Caffeine: subtle clarity low, restless fine tremor mid, fast light edge palpitation, slight tightening and mild
+    // queasiness near the top, without cocaine's glare, leaks, zoom or snow
+    caffeine: {
+        params: {
+            contrast: 0.15, saturation: 0.1, brightness: 0.035,
+            wobble: 0.22, grain: 0.15, vignette: 0.5, tunnel: 0.3,
+            blur: 0.13, double: 0.14, drift: 0.09,
+        },
+        curves: {
+            contrast: ramp(0, 0.85, 0.9),
+            saturation: bell(0, 0.38, 0.95),
+            brightness: bell(0, 0.35, 0.85),
+            wobble: ramp(0.16, 1),
+            grain: ramp(0.22, 1),
+            vignette: ramp(0.2, 1),
+            tunnel: ramp(0.4, 1, 1.1),
+            blur: ramp(0.62, 1),
+            double: ramp(0.65, 1),
+            drift: ramp(0.65, 1),
+        },
+        animate: (ctx) => {
+            const beat = heartbeat(ctx.t, 110 + 30 * ctx.strength);
+            const pulse = Math.min(1, Math.max(0, (ctx.strength - 0.36) / 0.22));
+            const tremor = 0.45 + 0.55 * Math.abs(jitter(ctx, "tremor", 11));
+
+            return {
+                wobble: 0.22 * tremor,
+                vignette: 0.22 + 0.28 * beat * pulse,
+                tunnel: 0.16 + 0.14 * beat,
+            };
+        },
     },
     // Cold: wind-watering blur and muted lethargy, progressing to hypothermic tunnel and heavy lids, no blue frost lens
     cold: {

@@ -209,7 +209,7 @@ AddEventHandler("zyke_status:OnVisualsReady", function() end)
 | Category | Preset Names |
 | --- | --- |
 | Drugs | `thc`, `spice`, `nicotine`, `cocaine`, `crack`, `meth`, `amphetamine`, `mdma`, `lsd`, `mushrooms`, `dmt`, `salvia`, `ketamine`, `khole`, `pcp`, `nitrous`, `poppers`, `opioid`, `lean`, `fentanyl`, `benzo`, `ghb`, `inhalant`, `mephedrone`, `2cb` |
-| Statuses | `drunkLight`, `drunk`, `drunkHeavy`, `cold`, `withdrawal`, `hunger`, `thirst`, `fumes`, `stress`, `poisoned` |
+| Statuses | `drunkLight`, `drunk`, `drunkHeavy`, `caffeine`, `cold`, `withdrawal`, `hunger`, `thirst`, `fumes`, `stress`, `poisoned` |
 | Legacy Timecycle Looks | `acidFilm`, `blueStorm`, `whiteHaze`, `bikerSepia`, `noir`, `brightMono`, `empGlitch`, `dullFilm`, `redHeat`, `blueDark`, `purpleTint`, `redTint`, `brightCorners`, `warmFaded`, `yellowLens`, `softBlue`, `deepBlue`, `gasHaze`, `wobbly`, `deadman`, `redMist` |
 | Primitive Effects | `blur`, `radialBlur`, `zoomBlur`, `breathe`, `wobble`, `melt`, `doubleVision`, `chromatic`, `kaleidoscope`, `fractal`, `trails`, `hueShift`, `desaturate`, `saturate`, `contrast`, `brighten`, `darken`, `lens`, `wash`, `colourPulse`, `vignette`, `tunnel`, `snow`, `grain`, `lightLeaks`, `flash`, `strobe`, `blink`, `blackout`, `whiteout`, `blurPulse`, `rush`, `trip`, `heat` |
 
