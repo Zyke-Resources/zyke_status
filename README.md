@@ -123,6 +123,96 @@ exports.zyke_status:RemoveFromStatus(plyId, {"poisoning"}, 100.0)
 
 A status `reaction` animation accepts `onFoot = true` to skip the animation while the player is in a vehicle; the sound still plays.
 
+# Visual Layer
+
+`zyke_status` renders all screen effects on its own WebGL overlay instead of GTA's native timecycle modifiers, postfx, or screen blur. Native GTA effects share only one or two global slots, causing stacked highs to overwrite each other and letting external scripts wipe active effects. The WebGL layer stacks any number of effects cleanly and cannot be cleared by other resources.
+
+-   **Game frame compositing:** Reads the live game picture to blur, warp, split, smear, and colour-grade the world, then composites vignettes, patterns, grain, light leaks, flashes, eyelids, and blackouts on top.
+-   **Staged intensity:** Each preset stages its parameters across its strength curve so low doses show early cues (clarity, mild warmth, light trails) while higher strengths bring in heavier effects (structured patterns, narrow tunnels, full-closure nods). Same-category effects combine within safe bounds so stacked drugs stay readable.
+-   **Performance & layering:** Hidden and idle when no effect is active or while the pause menu is open. Renders below other NUI resources so HUDs, inventories, and phones stay clear. Native GTA HUD elements (such as the minimap) are part of the game frame and warp with the world.
+-   **Compatibility fallback:** Clients on GTA V Enhanced or with DLSS enabled automatically fall back to tints, vignettes, patterns, and flashes because the game frame cannot be read there.
+-   **Building the NUI:** Built from `nui_source` into `nui` using `pnpm install` and `pnpm build`.
+
+## Configuration
+
+A status's visuals track its felt value (including its `arc`; see [Dose Arcs](#dose-arcs)) rather than stepping at thresholds. Effects fade in from `from`, scale with each dose, and peak at `full` (set to the overdose threshold for overdose-capable highs).
+
+```lua
+-- Fades in from 3 and reaches full strength at 58 (just below the 60 overdose point)
+visual = {preset = "fentanyl", from = 3.0, full = 58.0},
+```
+
+A status can also combine multiple layers using `points` (`{value, strength}` pairs) to hand off between stages:
+
+```lua
+visual = {
+    {preset = "drunkLight", points = {{8.0, 0.0}, {20.0, 0.45}, {30.0, 0.75}, {42.0, 0.0}}},
+    {preset = "drunk", points = {{24.0, 0.0}, {35.0, 0.55}, {50.0, 0.8}, {65.0, 0.0}}},
+    {preset = "drunkHeavy", points = {{45.0, 0.0}, {60.0, 0.6}, {100.0, 1.0}}},
+},
+```
+
+| Layer Key | Default | Description |
+| --- | --- | --- |
+| `preset` | | Preset name, or a legacy timecycle name mapped in `Config.Visuals.timecycles` |
+| `from`, `full` | | Felt value range for start and peak strength (`full` is lower than `from` for draining statuses like thirst) |
+| `max` | `1.0` | Maximum strength reached at `full` |
+| `power` | `Config.Visuals.dosePower` | Curve exponent: below `1.0` makes early doses more noticeable; `1.0` scales linearly |
+| `points` | | Custom `{value, strength}` curve replacing `from` and `full` |
+
+Statuses without `visual` that define threshold `screenEffect = {value, intensity}` entries continue to work: thresholds convert into staged points (`intensity * 0.75`, easing toward `1.0` above that), fading in slightly before the first threshold and handing off to later presets. When `visual` is present, threshold `screenEffect` entries are ignored. Camera shakes and trips interpolate smoothly between thresholds, and blurry vision scales with the status's visual strength.
+
+Legacy GTA timecycle names are mapped to presets in `Config.Visuals.timecycles` (`shared/visuals.lua`). Unrecognized names render `Config.Visuals.unknown` and log a single warning.
+
+| `Config.Visuals` Option | Default | Description |
+| --- | --- | --- |
+| `gamePicture` | `"auto"` | Set to `false` to force the fallback overlay for all clients |
+| `pictureScale` | `1.0` | Resolution scale for the warped game picture (`0.5` lowers GPU load on weaker cards) |
+| `dosePower` | `0.45` | Default `power` curve for `visual` layers between `from` and `full` |
+| `timecycles` | | Map of legacy GTA timecycle names to visual presets |
+| `unknown` | `"softBlue"` | Fallback preset for unrecognized names |
+| `colours` | | Named hex colours referenced by trip palettes |
+
+## Developer Exports
+
+All visual layer exports are client side. Layers automatically clear when removed, when `duration` expires, or when the owning resource stops.
+
+```lua
+-- Add or replace a layer by id
+exports.zyke_status:AddVisual("my_resource:high", "lsd", {
+    strength = 0.8, -- 0.0 to 1.0 (default: 1.0)
+    fadeIn = 3.0, -- Seconds (default: 1.5)
+    fadeOut = 5.0, -- Seconds (default: 1.5)
+    duration = 60.0, -- Seconds (default: none)
+    colour = "#ff4fd8", -- Hex or {r, g, b} overriding the preset's tint, wash, or flash colour
+    palette = {"#ff4fd8", "#5dff7a"}, -- Colour cycle for trip and colourPulse
+    speed = 1.0, -- Motion speed multiplier
+    seed = 1, -- Deterministic seed for random blinks and swells
+})
+
+-- Update an active layer in place (fades over `fade` seconds, default: 1.0)
+exports.zyke_status:SetVisual("my_resource:high", {strength = 0.3, fade = 2.0})
+
+-- Fade out and remove a layer (uses its own fadeOut if no duration is passed)
+exports.zyke_status:RemoveVisual("my_resource:high", 2.0)
+
+-- Inspect current state: {ready, picture, reason, layers = {[id] = preset}, strengths = {[id] = strength}}
+-- `picture` is false when the client is using the fallback overlay
+local visuals = exports.zyke_status:GetVisuals()
+
+-- Fires when zyke_status restarts and the WebGL page is ready for layers to be re-added
+AddEventHandler("zyke_status:OnVisualsReady", function() end)
+```
+
+## Presets
+
+| Category | Preset Names |
+| --- | --- |
+| Drugs | `thc`, `spice`, `nicotine`, `cocaine`, `crack`, `meth`, `amphetamine`, `mdma`, `lsd`, `mushrooms`, `dmt`, `salvia`, `ketamine`, `khole`, `pcp`, `nitrous`, `poppers`, `opioid`, `lean`, `fentanyl`, `benzo`, `ghb`, `inhalant`, `mephedrone`, `2cb` |
+| Statuses | `drunkLight`, `drunk`, `drunkHeavy`, `cold`, `withdrawal`, `hunger`, `thirst`, `fumes`, `stress`, `poisoned` |
+| Legacy Timecycle Looks | `acidFilm`, `blueStorm`, `whiteHaze`, `bikerSepia`, `noir`, `brightMono`, `empGlitch`, `dullFilm`, `redHeat`, `blueDark`, `purpleTint`, `redTint`, `brightCorners`, `warmFaded`, `yellowLens`, `softBlue`, `deepBlue`, `gasHaze`, `wobbly`, `deadman`, `redMist` |
+| Primitive Effects | `blur`, `radialBlur`, `zoomBlur`, `breathe`, `wobble`, `melt`, `doubleVision`, `chromatic`, `kaleidoscope`, `fractal`, `trails`, `hueShift`, `desaturate`, `saturate`, `contrast`, `brighten`, `darken`, `lens`, `wash`, `colourPulse`, `vignette`, `tunnel`, `snow`, `grain`, `lightLeaks`, `flash`, `strobe`, `blink`, `blackout`, `whiteout`, `blurPulse`, `rush`, `trip`, `heat` |
+
 # Drug Experiences
 
 Highs go beyond screen filters, adding physical holds, audio scenes, multi-stage dose arcs, drug combinations, and overdoses. Per-substance settings live in `statuses/high/config.lua`, while combinations, overdoses, and shared effect tuning live in `shared/drug_effects.lua`. Every new key is optional, so older configs continue to load without changes.
@@ -135,8 +225,8 @@ New threshold keys available to any status alongside `screenEffect`, `walkingSty
 | --- | --- | --- |
 | `slump` | Forces a sitting or lying pose with movement, look, and controls locked (chat, pause, and push-to-talk remain enabled), muffled audio, slow camera drift, and tunnel vision. Ends after `duration` and can repeat after `cooldown` while active. Visible to other players | `{pose = "sit" or "lie", duration = {40, 70}, cooldown = {60, 120}, chance = 1.0, tunnel = 0.8, muffle = true, drift = true, notification = "slumpStart"}` (seconds; `notification = false` for none) |
 | `blackout` | Fades to black, drops the player to the ground while game time continues, flashes a brief glimpse halfway through, then wakes them with the last remembered time and the current time | `{duration = {30, 50}, cooldown = {300, 600}, chance = 1.0, pose = "lie"}` |
-| `trip` | Pulses colour washes over the world on top of the status's screen effect (blending when two highs overlap) and spawns client-only hallucinations (animals fading in at the edge of view, or nearby pedestrians briefly appearing as animals) | `{palette = "acid", strength = 0.6, speed = 6.0, visions = 0.1}` (`speed` in seconds per colour; `visions` chance rolled every 12s) |
-| `rush` | Short burst of distorted audio, white flashes, camera wobble, and a chance to fall over on foot. Triggers on threshold entry and again on every new dose (such as each balloon) | `{duration = {6, 9}, fall = 0.3, flash = 0.8, shake = 1.0, tint = "BeastLaunch01"}` (`tint` optional) |
+| `trip` | Pulses colour washes over the world on top of the status's visual layer (blending when two highs overlap) and spawns client-only hallucinations (animals fading in at the edge of view, or nearby pedestrians briefly appearing as animals) | `{palette = "acid", strength = 0.6, speed = 6.0, visions = 0.1}` (`speed` in seconds per colour; `visions` chance rolled every 12s) |
+| `rush` | Short burst of distorted audio, white flashes, camera wobble, and a chance to fall over on foot. Triggers on threshold entry and again on every new dose (such as each balloon) | `{duration = {6, 9}, fall = 0.3, flash = 0.8, shake = 1.0, tint = "redTint"}` (`tint` is an optional visual preset) |
 | `body` | Tracks stimulant body heat. Dancing (any played animation on foot) or running indoors or in hot clear weather builds heat; at `100`, the player overheats (blurred vision, stumbling, health and thirst drain) until resting. `thirst` also drains thirst per hour on the server | `{overheat = 1.0, thirst = 30.0}` |
 | `face` | Sets the idle facial mood (such as a grin or heavy eyelids) | `"mood_happy_1"` (clip from `facials@gen_male@base`) |
 
@@ -145,7 +235,7 @@ Additional threshold options:
 -   `reaction.facial`: `{dict = "facials@gen_male@base", clip = "effort_1"}` plays a facial animation over any active body clip (such as MDMA jaw clenching).
 -   `notification.play = "stop"`: fires when the status drops back below the threshold (such as the mephedrone comedown redose urge).
 
-Shared settings in `Config.DrugEffects` control the audio scenes (set any to `false` to disable), the tunnel vision modifier, hold poses, trip palettes, vision models, and overheating rates.
+Shared settings in `Config.DrugEffects` control the audio scenes (set any to `false` to disable), the tunnel vision preset, hold poses, trip palettes, vision models, and overheating rates.
 
 ## Dose Arcs
 
@@ -171,7 +261,7 @@ The server timestamps every dose of a `high` or `drunk` (`dosedAt`, plus `since`
 | `dmt` | Hits within seconds with intense colours and visions; `60+` sits the player down for the breakthrough |
 | `ghb` | Alcohol-like at low doses, then heavy and sedating; `80+` triggers blackouts |
 | `n2o` | Every balloon triggers a short rush with a chance to fall over |
-| `nitrite` (poppers) | 30-60s head rush with a red flush |
+| `nitrite` (poppers) | 30-60s vasodilator head rush with pulsing tunnel vision and reflex heartbeat |
 | `inhalant` | Harsher rush and fall risk, progressing to lying down at high values |
 | `salvia` | Tilted perspective and a rush, followed by lying on the ground |
 | `cathinone` (mephedrone) | Short, sharp stimulant with jaw clenching and a comedown prompt to redose |
