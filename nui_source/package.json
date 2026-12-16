@@ -1,0 +1,16 @@
+{
+  "name": "zyke_status_ui",
+  "private": true,
+  "version": "0.0.0",
+  "packageManager": "pnpm@10.33.4",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^7.2.4"
+  }
+}

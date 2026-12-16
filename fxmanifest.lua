@@ -4,7 +4,11 @@ lua54 "yes"
 author "https://discord.zykeresources.com"
 version "0.6.0"
 
+-- The visual layer, built from nui_source
+ui_page "nui/index.html"
+
 files {
+    "nui/**/*",
     "locales/*.lua",
 
     -- Loader recognition
@@ -35,6 +39,7 @@ loader {
 
     -- Shared files
     "shared/config.lua",
+    "shared/visuals.lua",
     "shared/drug_effects.lua",
     "shared/functions.lua",
     "shared/combinations.lua",
@@ -74,6 +79,7 @@ loader {
 
     -- Client only
     "client/main.lua",
+    "client/visuals.lua",
 
     "client/functions.lua",
     "client/events.lua",
