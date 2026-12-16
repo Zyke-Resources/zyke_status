@@ -35,6 +35,15 @@ return {
     ["cold5"] = {msg = "Du håller på att frysa ihjäl.", type = "error"},
     ["coldRelieved"] = {msg = "Du känner dig lite varmare.", type = "success"},
 
+    ["poisoning1"] = {msg = "Det vänder sig i magen.", type = "info"},
+    ["poisoning2"] = {msg = "Du mår illa.", type = "error"},
+    ["poisoning3"] = {msg = "Du känner dig svårt förgiftad.", type = "error"},
+    ["poisoning4"] = {msg = "Kroppen håller på att ge upp av giftet.", type = "error"},
+
+    ["fumes1"] = {msg = "Ångorna svider i halsen.", type = "info"},
+    ["fumes2"] = {msg = "Ögonen tåras av ångorna.", type = "error"},
+    ["fumes3"] = {msg = "Du kvävs av ångorna.", type = "error"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Ogiltigt belopp.", type = "error"},
     ["incorrectAction"] = {msg = "Felaktig åtgärdsinmatning", type = "error"},

@@ -35,6 +35,15 @@ return {
     ["cold5"] = {msg = "Je vriest dood.", type = "error"},
     ["coldRelieved"] = {msg = "Je voelt je wat warmer.", type = "success"},
 
+    ["poisoning1"] = {msg = "Je maag draait zich om.", type = "info"},
+    ["poisoning2"] = {msg = "Je bent misselijk.", type = "error"},
+    ["poisoning3"] = {msg = "Je voelt je ernstig vergiftigd.", type = "error"},
+    ["poisoning4"] = {msg = "Je lichaam bezwijkt onder het gif.", type = "error"},
+
+    ["fumes1"] = {msg = "De dampen prikken in je keel.", type = "info"},
+    ["fumes2"] = {msg = "Je ogen tranen van de dampen.", type = "error"},
+    ["fumes3"] = {msg = "Je stikt bijna in de dampen.", type = "error"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Ongeldig bedrag.", type = "error"},
     ["incorrectAction"] = {msg = "Onjuiste actie-invoer", type = "error"},

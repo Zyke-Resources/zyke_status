@@ -102,6 +102,7 @@ Config.Settings = {
             drunk = true,
             high = true,
             caffeine = true,
+            poisoning = true,
         },
     },
     -- Toggle individual status effects without editing each status config

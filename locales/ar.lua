@@ -35,6 +35,15 @@ return {
     ["cold5"] = {msg = "أنت تموت من البرد.", type = "error"},
     ["coldRelieved"] = {msg = "تشعر بدفء أكثر قليلاً.", type = "success"},
 
+    ["poisoning1"] = {msg = "معدتك تتقلب.", type = "info"},
+    ["poisoning2"] = {msg = "تشعر بالغثيان.", type = "error"},
+    ["poisoning3"] = {msg = "تشعر بتسمم شديد.", type = "error"},
+    ["poisoning4"] = {msg = "جسدك ينهار من السم.", type = "error"},
+
+    ["fumes1"] = {msg = "الأبخرة تحرق حلقك.", type = "info"},
+    ["fumes2"] = {msg = "عيناك تدمعان من الأبخرة.", type = "error"},
+    ["fumes3"] = {msg = "أنت تختنق من الأبخرة.", type = "error"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "مبلغ غير صالح.", type = "error"},
     ["incorrectAction"] = {msg = "إدخال إجراء غير صحيح", type = "error"},

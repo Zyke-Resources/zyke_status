@@ -35,6 +35,15 @@ return {
     ["cold5"] = {msg = "凍死寸前です。", type = "error"},
     ["coldRelieved"] = {msg = "少し体が温まった。", type = "success"},
 
+    ["poisoning1"] = {msg = "胃がむかむかしてきた。", type = "info"},
+    ["poisoning2"] = {msg = "吐き気がする。", type = "error"},
+    ["poisoning3"] = {msg = "ひどく中毒している。", type = "error"},
+    ["poisoning4"] = {msg = "毒で体が限界に近づいている。", type = "error"},
+
+    ["fumes1"] = {msg = "煙で喉がひりひりする。", type = "info"},
+    ["fumes2"] = {msg = "煙で目に涙がにじむ。", type = "error"},
+    ["fumes3"] = {msg = "煙で息が詰まりそうだ。", type = "error"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "無効な量です。", type = "error"},
     ["incorrectAction"] = {msg = "アクションの入力が正しくありません", type = "error"},

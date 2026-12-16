@@ -35,6 +35,15 @@ return {
     ["cold5"] = {msg = "Mirštate nuo šalčio.", type = "error"},
     ["coldRelieved"] = {msg = "Jaučiatės šiek tiek šilčiau.", type = "success"},
 
+    ["poisoning1"] = {msg = "Tau verčiasi skrandis.", type = "info"},
+    ["poisoning2"] = {msg = "Tave pykina.", type = "error"},
+    ["poisoning3"] = {msg = "Jautiesi stipriai apsinuodijęs.", type = "error"},
+    ["poisoning4"] = {msg = "Tavo kūnas nebeatlaiko nuodų.", type = "error"},
+
+    ["fumes1"] = {msg = "Garai degina tau gerklę.", type = "info"},
+    ["fumes2"] = {msg = "Nuo garų ašaroja akys.", type = "error"},
+    ["fumes3"] = {msg = "Dūsti nuo garų.", type = "error"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Neteisingas kiekis.", type = "error"},
     ["incorrectAction"] = {msg = "Neteisinga įvestis.", type = "error"},

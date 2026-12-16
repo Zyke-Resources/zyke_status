@@ -35,6 +35,15 @@ return {
     ["cold5"] = {msg = "Donarak ölmek üzeresiniz.", type = "error"},
     ["coldRelieved"] = {msg = "Biraz ısındığınızı hissediyorsunuz.", type = "success"},
 
+    ["poisoning1"] = {msg = "Midenize bulantı geliyor.", type = "info"},
+    ["poisoning2"] = {msg = "Mideniz bulanıyor.", type = "error"},
+    ["poisoning3"] = {msg = "Ağır şekilde zehirlendiğinizi hissediyorsunuz.", type = "error"},
+    ["poisoning4"] = {msg = "Vücudunuz zehre yenik düşüyor.", type = "error"},
+
+    ["fumes1"] = {msg = "Dumanlar boğazınızı yakıyor.", type = "info"},
+    ["fumes2"] = {msg = "Dumanlardan gözleriniz yaşarıyor.", type = "error"},
+    ["fumes3"] = {msg = "Dumanlardan boğuluyorsunuz.", type = "error"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Geçersiz miktar.", type = "error"},
     ["incorrectAction"] = {msg = "Yanlış eylem girişi", type = "error"},

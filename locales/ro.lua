@@ -35,6 +35,15 @@ return {
     ["cold5"] = {msg = "Ești pe punctul de a muri de frig.", type = "error"},
     ["coldRelieved"] = {msg = "Îți este puțin mai cald.", type = "success"},
 
+    ["poisoning1"] = {msg = "Ți se întoarce stomacul pe dos.", type = "info"},
+    ["poisoning2"] = {msg = "Ți-e greață.", type = "error"},
+    ["poisoning3"] = {msg = "Te simți grav otrăvit.", type = "error"},
+    ["poisoning4"] = {msg = "Corpul tău cedează din cauza otrăvii.", type = "error"},
+
+    ["fumes1"] = {msg = "Vaporii îți ard gâtul.", type = "info"},
+    ["fumes2"] = {msg = "Îți lăcrimează ochii de la vapori.", type = "error"},
+    ["fumes3"] = {msg = "Te sufoci din cauza vaporilor.", type = "error"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Sumă invalidă.", type = "error"},
     ["incorrectAction"] = {msg = "Acțiune incorectă", type = "error"},

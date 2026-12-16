@@ -35,6 +35,15 @@ return {
     ["cold5"] = {msg = "你快要冻死了。", type = "error"},
     ["coldRelieved"] = {msg = "你感觉暖和了一些。", type = "success"},
 
+    ["poisoning1"] = {msg = "你的胃在翻腾。", type = "info"},
+    ["poisoning2"] = {msg = "你感到恶心想吐。", type = "error"},
+    ["poisoning3"] = {msg = "你感觉中毒很深。", type = "error"},
+    ["poisoning4"] = {msg = "你的身体正被毒素拖垮。", type = "error"},
+
+    ["fumes1"] = {msg = "烟雾呛得你喉咙刺痛。", type = "info"},
+    ["fumes2"] = {msg = "烟雾熏得你眼睛流泪。", type = "error"},
+    ["fumes3"] = {msg = "你被烟雾呛得喘不过气。", type = "error"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "金额无效。", type = "error"},
     ["incorrectAction"] = {msg = "操作输入不正确", type = "error"},

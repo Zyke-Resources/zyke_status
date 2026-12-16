@@ -35,6 +35,15 @@ return {
     ["cold5"] = {msg = "You are freezing to death.", type = "error"},
     ["coldRelieved"] = {msg = "You feel a bit warmer.", type = "success"},
 
+    ["poisoning1"] = {msg = "Your stomach is turning.", type = "info"},
+    ["poisoning2"] = {msg = "You feel sick to your stomach.", type = "error"},
+    ["poisoning3"] = {msg = "You feel badly poisoned.", type = "error"},
+    ["poisoning4"] = {msg = "Your body is giving out from the poison.", type = "error"},
+
+    ["fumes1"] = {msg = "The fumes sting your throat.", type = "info"},
+    ["fumes2"] = {msg = "Your eyes are watering from the fumes.", type = "error"},
+    ["fumes3"] = {msg = "You are choking on the fumes.", type = "error"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Invalid amount.", type = "error"},
     ["incorrectAction"] = {msg = "Incorrect action input", type = "error"},

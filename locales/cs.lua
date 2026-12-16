@@ -35,6 +35,15 @@ return {
     ["cold5"] = {msg = "Umrzáte.", type = "error"},
     ["coldRelieved"] = {msg = "Je vám o něco tepleji.", type = "success"},
 
+    ["poisoning1"] = {msg = "Zvedá se ti žaludek.", type = "info"},
+    ["poisoning2"] = {msg = "Je ti zle od žaludku.", type = "error"},
+    ["poisoning3"] = {msg = "Cítíš se vážně otrávený.", type = "error"},
+    ["poisoning4"] = {msg = "Tvé tělo pod jedem selhává.", type = "error"},
+
+    ["fumes1"] = {msg = "Výpary tě pálí v krku.", type = "info"},
+    ["fumes2"] = {msg = "Z výparů ti slzí oči.", type = "error"},
+    ["fumes3"] = {msg = "Dusíš se výpary.", type = "error"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Neplatná částka.", type = "error"},
     ["incorrectAction"] = {msg = "Nesprávný vstup akce", type = "error"},

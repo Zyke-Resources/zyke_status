@@ -35,6 +35,15 @@ return {
     ["cold5"] = {msg = "Stai morendo di freddo.", type = "error"},
     ["coldRelieved"] = {msg = "Ti senti un po' più al caldo.", type = "success"},
 
+    ["poisoning1"] = {msg = "Ti si rivolta lo stomaco.", type = "info"},
+    ["poisoning2"] = {msg = "Hai la nausea.", type = "error"},
+    ["poisoning3"] = {msg = "Ti senti gravemente avvelenato.", type = "error"},
+    ["poisoning4"] = {msg = "Il tuo corpo sta cedendo al veleno.", type = "error"},
+
+    ["fumes1"] = {msg = "I fumi ti bruciano la gola.", type = "info"},
+    ["fumes2"] = {msg = "Ti lacrimano gli occhi per i fumi.", type = "error"},
+    ["fumes3"] = {msg = "Stai soffocando per i fumi.", type = "error"},
+
     -- Dev command stuff
     ["invalidAmount"] = {msg = "Importo non valido.", type = "error"},
     ["incorrectAction"] = {msg = "Input azione errato", type = "error"},

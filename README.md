@@ -36,7 +36,7 @@ A status only says how drunk or high a character is right now, and a high disapp
 
 ## What counts as a dose
 
-Only the statuses listed in the config are recorded, by default `drunk`, `caffeine` and every `high` substance. A `high` substance is recorded under its own name (`thc`, `cocaine`, `lean` ...), so substances a server adds need no setup.
+Only the statuses listed in the config are recorded, by default `drunk`, `caffeine`, `poisoning` and every `high` substance. A `high` substance is recorded under its own name (`thc`, `cocaine`, `lean` ...), so substances a server adds need no setup.
 
 | How the status changes | Recorded |
 | --- | --- |
@@ -59,7 +59,7 @@ In `shared/config.lua`, under `Config.Settings.bodyRecord`:
 | `enabled` | `true` | With `false` nothing is recorded or saved, `GetDoseLog` returns an empty list and the levels are 0. A record saved earlier stays in the database untouched |
 | `timeScale` | `8.0` | Test windows are written in real-world hours and divided by this. With 8, a real 6 hours passes in 45 minutes and a real 2 days in 6 hours |
 | `keepHours` | `1008.0` | Real-world hours a dose is kept, also divided by `timeScale`. 1008 is 6 weeks, the longest urine tests, which is 126 hours of server time with the default scale |
-| `statuses` | `drunk`, `high`, `caffeine` | Which statuses count as doses |
+| `statuses` | `drunk`, `high`, `caffeine`, `poisoning` | Which statuses count as doses |
 
 ## Exports for developers
 
@@ -99,6 +99,29 @@ A curve says how a test sees a substance fade. Its times are real-world hours, w
 The dose list given to `ComputeBodyLevel` must be oldest first, as `GetDoseLog` returns it. Each export call from another resource sends its arguments over, so with a long dose list one `ComputeBodyLevels` call is much cheaper than a `ComputeBodyLevel` call per substance (0.7 ms against 14 to 25 ms for 25 substances and 200 doses on our test server).
 
 zyke_status does not see characters being deleted. On ESX, esx_multicharacter deletes the character's row in the `zyke_status` table along with the rest of its data, record included. With another character menu that can give a deleted character's identifier to a new character, call `ClearDoseLog` with the identifier when a character is deleted.
+
+# Poisoning & Fumes
+
+Two illness statuses designed for external resources to apply. Neither deals health damage on its own, leaving damage handling to the calling resource so players are never hurt twice.
+
+| Status | Effects | Full Drain |
+| --- | --- | --- |
+| `poisoning` | `5+`: nausea (wobbly screen). `20+`: stumbling and vomiting every 50-100s with retching audio (on foot only, keeping seated players in their seats). `45+`: blurred vision, camera shake, slower movement, no sprinting. `70+`: stronger effects and no jumping | ~17 min |
+| `fumes` | Chemical fumes (such as at a lab station). `10+`: coughing every 15-35s (`zyke_sounds` cough audio) and green haze. `35+`: blurred vision. `65+`: camera shake and no sprinting. Uses no body animation so players keep their station animation | 10 min |
+
+`fumes` is not a `high` and is excluded from the body record (inhalant drug highs use `high.inhalant`).
+
+```lua
+-- Check if a status type is registered before applying it, allowing a fallback if missing
+if (exports.zyke_status:HasStatus("poisoning")) then
+    exports.zyke_status:AddToStatus(plyId, {"poisoning"}, 25.0)
+end
+
+-- Clear poisoning (for example, with activated charcoal)
+exports.zyke_status:RemoveFromStatus(plyId, {"poisoning"}, 100.0)
+```
+
+A status `reaction` animation accepts `onFoot = true` to skip the animation while the player is in a vehicle; the sound still plays.
 
 # Planned TODO
 

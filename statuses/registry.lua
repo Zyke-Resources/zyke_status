@@ -6,8 +6,10 @@ StatusTypes = {
     caffeine = {},
     cold = {},
     drunk = {},
+    fumes = {},
     high = {multi = true},
     hunger = {reversed = true},
+    poisoning = {},
     stress = {},
     thirst = {reversed = true},
 }
