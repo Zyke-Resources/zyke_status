@@ -383,6 +383,18 @@ end
 -- This is to eliminate background threads when nothing is happening, and instantly executing the effecst once they are queued
 -- This thread runs the queued effects
 
+-- The queue keys as they are now, so keys added or removed while a tick runs can't break its loop
+---@return QueueKey[]
+local function getActiveQueueKeys()
+    local keys = {}
+
+    for queueKey in pairs(queues) do
+        keys[#keys + 1] = queueKey
+    end
+
+    return keys
+end
+
 local queueActive = false -- Cheap flag instead of checking table population
 RegisterNetEvent("zyke_status:OnQueueUpdated", function()
     if (queueActive) then return end
@@ -409,31 +421,38 @@ RegisterNetEvent("zyke_status:OnQueueUpdated", function()
         ) then goto continue end
 
         hasActivatedEffects = true
-        for queueKey, queueData in pairs(queues) do
-            if (not Z.table.doesTableHaveEntries(queueData)) then goto continue end
+
+        -- A callback can yield, such as a reaction waiting for its sound, and the queues can change meanwhile, so each
+        -- entry's value is kept before its callbacks run
+        for _, queueKey in ipairs(getActiveQueueKeys()) do
+            local queueData = queues[queueKey]
+            if (not queueData or not Z.table.doesTableHaveEntries(queueData)) then goto continue end
 
             local dominantQueueId = getDominantValueQueueId(queueKey)
 
             if (dominantQueueId) then
+                local value = queueData[dominantQueueId].value
+
                 if (
                     -- onStart should only trigger if the previous effect was nil (and we got a new value, which we already checked)
                     -- All other changes should go under onTick
                     prevEffects[queueKey] == nil
                 ) then
                     if (funcs[queueKey].onStart) then
-                        funcs[queueKey].onStart(queueData[dominantQueueId].value, dominantQueueId, effectMultiplier)
+                        funcs[queueKey].onStart(value, dominantQueueId, effectMultiplier)
                     end
                 end
 
                 if (funcs[queueKey].onTick) then
-                    funcs[queueKey].onTick(queueData[dominantQueueId].value, dominantQueueId, effectMultiplier)
+                    funcs[queueKey].onTick(value, dominantQueueId, effectMultiplier)
                 end
 
                 if (funcs[queueKey].onTickAll) then
                     funcs[queueKey].onTickAll(queueData, effectMultiplier)
                 end
 
-                newEffects[queueKey] = {queueId = dominantQueueId, value = queueData[dominantQueueId].value}
+                -- Kept even when the entry went during a callback, so the next tick resets what was started
+                newEffects[queueKey] = {queueId = dominantQueueId, value = value}
             end
 
             ::continue::
