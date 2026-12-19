@@ -8,10 +8,17 @@ local ignoreOverriding = {
     [`move_ped_crouched`] = true
 }
 
+-- Milliseconds
+local loadTimeout = 3000
+
+-- Names the game did not load, admins can type any in the effect creator
+---@type table<string, true>
+local brokenStyles = {}
+
 -- Ensures that the correct walking style (movement clip) is being used
 ---@param name string
 local function ensureWalkingStyle(name)
-    if (not name) then return end
+    if (not name or brokenStyles[name]) then return end
 
     local ply = PlayerPedId()
     local currWalkingStyle = GetPedMovementClipset(ply)
@@ -20,7 +27,19 @@ local function ensureWalkingStyle(name)
     if (currWalkingStyle == joaat(name)) then return end
 
     RequestClipSet(name)
-    while (not HasClipSetLoaded(name)) do Wait(0) end
+
+    local startedAt = GetGameTimer()
+    while (not HasClipSetLoaded(name)) do
+        if (GetGameTimer() - startedAt > loadTimeout) then
+            brokenStyles[name] = true
+
+            print(("^3[zyke_status] The walking style \"%s\" does not exist^7"):format(name))
+
+            return
+        end
+
+        Wait(0)
+    end
 
     Z.debug(("Now using movement clip (walking styling) type %s."):format(name))
     SetPedMovementClipset(PlayerPedId(), name, 1.0)
