@@ -135,6 +135,8 @@ A status `reaction` animation accepts `onFoot = true` to skip the animation whil
 
 ## Configuration
 
+The config format below sets the shipped defaults. To change them on your server, use the [Effect Creator](#effect-creator) instead.
+
 A status's visuals track its felt value (including its `arc`; see [Dose Arcs](#dose-arcs)) rather than stepping at thresholds. Effects fade in from `from`, scale with each dose, and peak at `full` (set to the overdose threshold for overdose-capable highs).
 
 ```lua
@@ -172,6 +174,53 @@ Legacy GTA timecycle names are mapped to presets in `Config.Visuals.timecycles` 
 | `timecycles` | | Map of legacy GTA timecycle names to visual presets |
 | `unknown` | `"softBlue"` | Fallback preset for unrecognized names |
 | `colours` | | Named hex colours referenced by trip palettes |
+
+## Effect Creator
+
+Admins set up every drug, status and mix in game with `/effectcreator`, `/statuseditor`, `/status:editor` or `/statusadmin` (`Config.Settings.commands.lookCreator`, which also sets who may save, reset and test them). No config editing is needed, and everything previews live on the admin's own screen.
+
+| Tab | What it holds |
+| --- | --- |
+| Drugs | Every `high`, plus the fallback for drugs without settings of their own |
+| Statuses | Drunk, hunger, thirst, stress, cold, caffeine, fumes, poisoning and addictions |
+| Mixes | What happens when two or more of them are active together |
+| Screen | Screen effects on their own, for use in mixes, configs and other resources |
+
+-   **Dose timeline:** Screen layers and player effects share one timeline that runs from no dose to a full one. Drag an effect to where it should start, drag its end to stop it early, double-click a row to add another step, or copy and paste. `Ctrl+Z` undoes.
+-   **Player effects:** Speed, walking style, stumbling, no sprint or jump, notifications, reactions (animation, facial and sound), facial mood, damage, strength, camera shake, blurry vision, trips, rushes, slumps, blackouts and body heat.
+-   **Screen layers:** Any preset below, or a custom layer built from every slider. Each has its own strength, speed, colours and rhythm (steady, pulse, heartbeat, flicker or waves). Up to 8 per effect.
+-   **Settings:** How fast it wears off, its come-up and comedown, when it overdoses, and the addiction values.
+-   **Duplicate:** Copying a drug makes a new one with its own name, such as `high.blue_magic`. Items and scripts use it by that name right away: `exports.zyke_status:AddToStatus(plyId, {"high", "blue_magic"}, 25.0)`.
+-   **Back to default:** Puts a drug, status or mix back to the one we ship.
+-   **Testing:** Walk around with the effect on, show it on another player, or see it the way clients on the fallback overlay do. Damage is left out of tests.
+-   **Sharing:** Copy an effect as text and import it on another server.
+
+### What is saved, and updates
+
+Every drug, status and mix is in the database. On the first start, zyke_status adds all the ones we ship by itself, so there is no SQL file to import. They come from the config files, including anything you changed in those before.
+
+-   **Changed by you:** Stays exactly as you saved it, whatever an update brings. It is used in place of its config entry as a whole.
+-   **Not changed:** Follows the config files, so an update that improves a drug also reaches your server.
+-   **New in an update:** Added on the next start.
+
+Changes reach every player as soon as they are saved, with no restart.
+
+| Table | Holds |
+| --- | --- |
+| `zyke_status_effects` | Every drug, status and mix: ours, the ones you changed and the ones you added |
+| `zyke_status_looks` | Screen effects from the Screen tab |
+
+Both tables are created automatically. Starting values, the overdose outcome, poses, trip palettes and the on/off switches in `Config.Settings.effects` stay in the config files.
+
+A screen effect from the Screen tab gets a name that works wherever a preset name does:
+
+```lua
+visual = {preset = "neon_night", from = 3.0, full = 58.0},
+
+exports.zyke_status:AddVisual("my_resource:high", "neon_night", {strength = 0.8})
+```
+
+Each layer is limited to three flashes a second, because faster flashing can trigger seizures. Several flashing layers in one effect can still add up to more, so avoid stacking them.
 
 ## Developer Exports
 
@@ -215,7 +264,7 @@ AddEventHandler("zyke_status:OnVisualsReady", function() end)
 
 # Drug Experiences
 
-Highs go beyond screen filters, adding physical holds, audio scenes, multi-stage dose arcs, drug combinations, and overdoses. Per-substance settings live in `statuses/high/config.lua`, while combinations, overdoses, and shared effect tuning live in `shared/drug_effects.lua`. Every new key is optional, so older configs continue to load without changes.
+Highs go beyond screen filters, adding physical holds, audio scenes, multi-stage dose arcs, drug combinations, and overdoses. Per-substance settings live in `statuses/high/config.lua`, while combinations, overdoses, and shared effect tuning live in `shared/drug_effects.lua`. These are the shipped defaults, and the [Effect Creator](#effect-creator) changes them in game. Every new key is optional, so older configs continue to load without changes.
 
 ## Effect Types
 
@@ -268,6 +317,8 @@ The server timestamps every dose of a `high` or `drunk` (`dosedAt`, plus `since`
 | `pcp`, `amphetamine`, `cocaine`, `crack`, `meth` | Previous behavior plus facial moods, a short rush for `crack`, and jaw clenching plus thirst for `amphetamine` |
 
 ## Combinations
+
+The config format below sets the shipped defaults. To change them on your server, use the [Effect Creator](#effect-creator) instead.
 
 Defined in `Config.Combinations`. A combination activates when all listed `statuses` (or at least `count` of them) are at or above `min`. While active, its `effect` queues like a threshold, `notification` fires once on start, `damage` multiplies threshold health damage, and `overdose` multiplies overdose load.
 
