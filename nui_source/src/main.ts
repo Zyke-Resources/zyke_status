@@ -1,5 +1,7 @@
 import { composeFrame, pauseClock } from "./compose";
-import { addLayer, clearLayers, hasLayers, removeLayer, setLayer, type LayerInput } from "./layers";
+import { addLayer, clearLayers, hasLayers, refreshLayers, removeLayer, setLayer, type LayerInput } from "./layers";
+import { setDraft, setLooks, setStatusLooks } from "./looks/registry";
+import type { Look } from "./looks/types";
 import { post } from "./nui";
 import { needsGame } from "./params";
 import { forceVerdict, probeColour, probeObserve, probeVerdict, watchDue, watchObserve } from "./probe";
@@ -20,7 +22,10 @@ type Message =
     | { action: "remove"; id: string; fadeOut?: number }
     | { action: "clear"; fadeOut?: number }
     | ({ action: "setup" } & Setup)
-    | { action: "hide"; hidden: boolean };
+    | { action: "hide"; hidden: boolean }
+    | { action: "looks"; looks: Look[] }
+    | { action: "statusLooks"; looks: Look[] }
+    | { action: "testLook"; name: string; look: Look };
 
 // Least milliseconds between two draws. The page runs at the monitor's refresh rate, often far above the game's, and
 // every draw costs the graphics card the same. Overlays without the game's picture move slowly and need fewer
@@ -71,10 +76,10 @@ const tick = (frameAt: number) => {
     drawnAt = frameAt;
 
     const now = performance.now();
-    const frame = composeFrame(now);
+    const { frame, live } = composeFrame(now);
     const gl = getRenderer();
 
-    if (!frame.live || !gl) {
+    if (!live || !gl) {
         stop();
 
         return;
@@ -140,6 +145,18 @@ const handle = (message: Message) => {
             break;
         case "hide":
             hidden = message.hidden;
+            break;
+        case "looks":
+            setLooks(message.looks);
+            refreshLayers(now);
+            break;
+        case "statusLooks":
+            setStatusLooks(message.looks);
+            refreshLayers(now);
+            break;
+        case "testLook":
+            setDraft(message.name, message.look);
+            refreshLayers(now);
             break;
     }
 

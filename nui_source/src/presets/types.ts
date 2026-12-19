@@ -34,6 +34,8 @@ export interface Preset {
     patternStyle?: number;
     // Motion speed of the wobble, breathing and drift, 1 by default
     speed?: number;
+    // Flashes a second at normal speed, a look may not run it faster than is safe
+    flashHz?: number;
     // Knobs that move on their own, returned at full strength and in place of the preset's values for this frame
     animate?: (ctx: AnimationContext) => Partial<Params>;
 }

@@ -43,6 +43,7 @@ export const effectPresets: Record<string, Preset> = {
     strobe: {
         params: { flash: 0.7 },
         colours: { flash: white },
+        flashHz: 7,
         animate: ({ t }) => ({ flash: (t * 7) % 1 < 0.35 ? 0.7 : 0 }),
     },
     blink: {
