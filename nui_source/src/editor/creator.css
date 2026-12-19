@@ -1,0 +1,1429 @@
+@import url("https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap");
+
+@font-face {
+    font-family: "Space Grotesk";
+    src: url("../assets/fonts/SpaceGroteskSemiBold.ttf") format("truetype");
+    font-weight: 600;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Space Grotesk";
+    src: url("../assets/fonts/SpaceGroteskBold.ttf") format("truetype");
+    font-weight: 700;
+    font-display: swap;
+}
+
+/* The colours and sizes of the other Zyke menus, a rem is 10px on every screen */
+:root {
+    --text: 255, 255, 255, 0.87;
+    --text-muted: 255, 255, 255, 0.65;
+    --text-sec: 128, 128, 128;
+    --dark: 17, 19, 21;
+    --dark3: 25, 27, 29;
+    --dark4: 29, 31, 33;
+    --grey: 37, 39, 41;
+    --grey2: 41, 43, 45;
+    --grey3: 47, 49, 51;
+    --grey4: 51, 53, 55;
+    --grey5: 60, 62, 65;
+    --blue: 25, 118, 210;
+    --light-blue: 66, 165, 245;
+    --orange: 245, 124, 0;
+    --red: 198, 40, 40;
+    --red-text: 255, 110, 100;
+    --green: 56, 142, 60;
+    --green-text: 102, 187, 106;
+    --font: "Rubik", Inter, system-ui, sans-serif;
+    --radius: 0.4rem;
+
+    font-size: 62.5%;
+}
+
+#creator {
+    font-family: var(--font);
+    font-size: 1.3rem;
+    line-height: 1.5;
+    color: rgba(var(--text));
+    -webkit-font-smoothing: antialiased;
+}
+
+#creator * {
+    box-sizing: border-box;
+}
+
+#creator button,
+#creator input,
+#creator textarea {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+}
+
+#creator button {
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+#creator button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* The game shows the browser's focus ring after a click too */
+#creator :focus {
+    outline: none;
+}
+
+#creator h2,
+#creator h3,
+#creator p {
+    margin: 0;
+}
+
+#creator .MuiSvgIcon-root {
+    width: 1.8rem;
+    height: 1.8rem;
+    font-size: 1.8rem;
+}
+
+/* Panel */
+
+.fx-panel,
+.fx-timeline {
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    background: rgb(var(--dark));
+    border: 1px solid rgb(var(--grey3));
+    border-radius: 1rem;
+    box-shadow: 0 0.4rem 2.4rem rgba(0, 0, 0, 0.5);
+    pointer-events: auto;
+    transition: opacity 0.2s, transform 0.2s;
+}
+
+.fx-panel {
+    top: 2rem;
+    right: 2rem;
+    bottom: 2rem;
+    width: 42rem;
+    overflow: hidden;
+}
+
+.fx-topbar {
+    display: flex;
+    flex: 0 0 5rem;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0 1.2rem;
+    background: rgb(var(--dark3));
+    border-bottom: 1px solid rgb(var(--grey2));
+}
+
+.fx-topbar img {
+    width: 7.2rem;
+    height: 3rem;
+    object-fit: contain;
+}
+
+.fx-topbar > span:not(.fx-tip) {
+    flex: 1;
+    margin-left: 0.8rem;
+    padding-left: 1.2rem;
+    border-left: 1px solid rgb(var(--grey5));
+    font-family: "Space Grotesk", var(--font);
+    font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.fx-tabs {
+    padding: 1rem 1.2rem 0;
+}
+
+.fx-content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 1.2rem;
+}
+
+.fx-content::-webkit-scrollbar,
+.fx-tracks::-webkit-scrollbar {
+    width: 0.6rem;
+}
+
+.fx-content::-webkit-scrollbar-thumb,
+.fx-tracks::-webkit-scrollbar-thumb {
+    background: rgb(var(--grey5));
+    border-radius: 1rem;
+}
+
+.fx-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+}
+
+.fx-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+#creator .fx-section > h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-top: 0.4rem;
+    font-size: 1.3rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgb(var(--text-sec));
+}
+
+.fx-section > h3::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgb(var(--grey5));
+}
+
+#creator .fx-title {
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.fx-hint {
+    font-size: 1.2rem;
+    color: rgba(var(--text-muted));
+}
+
+.fx-empty {
+    padding: 1.2rem;
+    text-align: center;
+    color: rgba(var(--text-muted));
+    border: 1px dashed rgb(var(--grey5));
+    border-radius: var(--radius);
+}
+
+.fx-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.fx-row > .fx-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.fx-footer {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.8rem 1.2rem;
+    border-top: 1px solid rgb(var(--grey3));
+    background: rgb(var(--dark3));
+}
+
+.fx-notice {
+    flex: 1;
+    font-size: 1.2rem;
+    color: rgba(var(--text-muted));
+}
+
+.fx-notice.is-success {
+    color: rgb(var(--green-text));
+}
+
+.fx-notice.is-error {
+    color: rgb(var(--red-text));
+}
+
+/* Controls */
+
+#creator .fx-button {
+    --tone: var(--grey4);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.8rem;
+    padding: 0.35rem 0.8rem 0.35rem 0.6rem;
+    border-radius: var(--radius);
+    background: rgb(var(--tone));
+    font-size: 1.3rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: filter 0.15s, transform 0.1s;
+}
+
+#creator .fx-button svg {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+#creator .fx-button:hover {
+    filter: brightness(1.2);
+}
+
+#creator .fx-button:active {
+    transform: scale(0.97);
+}
+
+#creator .fx-tone-blue { --tone: var(--blue); }
+#creator .fx-tone-green { --tone: var(--green); }
+#creator .fx-tone-red { --tone: var(--red); }
+
+#creator .fx-icon-button {
+    width: 3rem;
+    height: 3rem;
+    flex-shrink: 0;
+    border-radius: 0.5rem;
+    color: rgba(var(--text-muted));
+    transition: background 0.15s, color 0.15s;
+}
+
+#creator .fx-icon-button:hover {
+    background: rgb(var(--grey3));
+    color: rgba(var(--text));
+}
+
+#creator .fx-icon-button.is-active {
+    background: rgb(var(--blue));
+    color: #fff;
+}
+
+.fx-tip {
+    position: relative;
+    display: inline-flex;
+}
+
+.fx-tip::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 0.6rem);
+    padding: 0.25rem 0.6rem;
+    font-size: 1.15rem;
+    white-space: nowrap;
+    background: rgb(var(--grey));
+    border: 1px solid rgb(var(--grey5));
+    border-radius: var(--radius);
+    opacity: 0;
+    transform: translateX(-50%);
+    pointer-events: none;
+    transition: opacity 0.12s;
+    z-index: 20;
+}
+
+.fx-tip:hover::after {
+    opacity: 1;
+    transition-delay: 0.35s;
+}
+
+.fx-tip.is-end::after {
+    left: auto;
+    right: 0;
+    transform: none;
+}
+
+/* The panel's header has no room above it */
+.fx-topbar .fx-tip::after {
+    top: calc(100% + 0.6rem);
+    bottom: auto;
+}
+
+.fx-slider {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.fx-slider-head,
+.fx-slider-value,
+.fx-colour-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.fx-slider-head {
+    justify-content: space-between;
+    min-height: 2rem;
+}
+
+.fx-slider-value {
+    color: rgba(var(--text-muted));
+    font-variant-numeric: tabular-nums;
+}
+
+/* Taller than the row, which keeps its height when it shows */
+#creator .fx-reset {
+    width: 2.4rem;
+    height: 2.4rem;
+    margin: -0.2rem 0;
+    color: rgba(var(--text));
+    border-radius: 50%;
+}
+
+#creator .fx-reset svg {
+    width: 1.65rem;
+    height: 1.65rem;
+}
+
+#creator input[type="range"] {
+    appearance: none;
+    width: 100%;
+    height: 1.4rem;
+    margin: 0;
+    background: none;
+    cursor: pointer;
+}
+
+#creator input[type="range"]::-webkit-slider-runnable-track {
+    height: 0.5rem;
+    border-radius: 1rem;
+    background: linear-gradient(to right, rgb(var(--grey4)) var(--from, 0%), rgb(var(--light-blue)) var(--from, 0%), rgb(var(--light-blue)) var(--to, 0%), rgb(var(--grey4)) var(--to, 0%));
+}
+
+#creator input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.3rem;
+    height: 1.3rem;
+    margin-top: -0.4rem;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0.4rem rgba(0, 0, 0, 0.5);
+    transition: transform 0.12s;
+}
+
+#creator input[type="range"]:hover::-webkit-slider-thumb {
+    transform: scale(1.15);
+}
+
+.fx-segmented {
+    display: flex;
+    background: rgba(var(--grey3), 0.24);
+    border-radius: 0.5rem;
+}
+
+#creator .fx-segmented button {
+    position: relative;
+    flex: 1;
+    height: 3rem;
+    padding: 0 0.6rem;
+    font-family: "Space Grotesk", var(--font);
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: 0.025em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: rgb(var(--text-sec));
+    transition: color 0.2s;
+}
+
+#creator .fx-segmented button:hover,
+#creator .fx-segmented button.is-active {
+    color: rgba(var(--text));
+}
+
+.fx-segmented i {
+    position: absolute;
+    inset: 0;
+    background: rgba(var(--grey3), 0.95);
+    box-shadow: inset 0 0 0 1px rgba(var(--grey4), 0.9);
+}
+
+.fx-segmented span {
+    position: relative;
+    top: 0.1rem;
+}
+
+.fx-input {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.25rem 0.8rem;
+    background: rgb(var(--dark4));
+    border: 1px solid rgb(var(--grey3));
+    border-radius: var(--radius);
+    user-select: text;
+}
+
+#creator .fx-input::placeholder {
+    color: rgb(var(--text-sec));
+}
+
+textarea.fx-input {
+    resize: none;
+    padding: 0.6rem 0.8rem;
+}
+
+.fx-search {
+    position: relative;
+    display: block;
+}
+
+.fx-search svg {
+    position: absolute;
+    left: 0.7rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: rgb(var(--text-sec));
+}
+
+.fx-search .fx-input {
+    padding-left: 3rem;
+}
+
+.fx-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.fx-code {
+    width: fit-content;
+    padding: 0.2rem 0.6rem;
+    font-family: Consolas, "Courier New", monospace;
+    background: rgb(var(--grey));
+    border-radius: var(--radius);
+    user-select: text;
+}
+
+.fx-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+#creator .fx-chips button {
+    padding: 0.2rem 0.8rem;
+    font-size: 1.2rem;
+    border-radius: 2rem;
+    background: rgb(var(--grey));
+    color: rgba(var(--text-muted));
+    transition: background 0.15s, color 0.15s;
+}
+
+#creator .fx-chips button:hover {
+    background: rgb(var(--grey5));
+}
+
+#creator .fx-chips button.is-active {
+    background: rgb(var(--blue));
+    color: #fff;
+}
+
+#creator .fx-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 1.2rem;
+    color: rgb(var(--light-blue));
+}
+
+#creator .fx-link-red {
+    margin-left: auto;
+    color: rgb(var(--red-text));
+}
+
+#creator .fx-link svg {
+    width: 1.4rem;
+    height: 1.4rem;
+}
+
+/* Colours */
+
+.fx-colour {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.fx-colour-head > span {
+    flex: 1;
+}
+
+#creator .fx-chip-colour {
+    width: 2.8rem;
+    height: 2.2rem;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+#creator .fx-chip-colour.is-empty {
+    background: linear-gradient(to top right, rgb(var(--dark4)) 47%, rgb(var(--red-text)) 47% 53%, rgb(var(--dark4)) 53%);
+}
+
+#creator .fx-chip-colour.is-add {
+    background: rgb(var(--grey));
+}
+
+#creator .fx-chip-colour.is-open {
+    box-shadow: 0 0 0 2px #fff;
+}
+
+.fx-palette {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.fx-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding: 0.8rem;
+    background: rgb(var(--dark4));
+    border-radius: 0.5rem;
+}
+
+.fx-picker-square {
+    position: relative;
+    height: 11rem;
+    border-radius: 0.5rem;
+    background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.fx-picker-square i {
+    position: absolute;
+    width: 1.3rem;
+    height: 1.3rem;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0.4rem rgba(0, 0, 0, 0.6);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+#creator input.fx-picker-hue::-webkit-slider-runnable-track {
+    height: 0.9rem;
+    background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+
+#creator input.fx-picker-hue::-webkit-slider-thumb {
+    margin-top: -0.2rem;
+}
+
+.fx-picker-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.fx-picker-row .fx-input {
+    width: 8.4rem;
+    margin-right: auto;
+}
+
+#creator .fx-swatch {
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    transition: transform 0.12s;
+}
+
+#creator .fx-swatch:hover {
+    transform: scale(1.15);
+}
+
+/* Live pictures */
+
+.fx-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.8rem;
+}
+
+#creator .fx-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    overflow: hidden;
+    text-align: left;
+    background: rgb(var(--grey));
+    border-radius: 0.5rem;
+    box-shadow: 0 0 0 1px rgb(var(--grey4));
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+#creator .fx-tile:hover:not(:disabled) {
+    transform: translateY(-0.2rem);
+    box-shadow: 0 0 0 2px rgb(var(--light-blue)), 0 0.6rem 1.4rem rgba(0, 0, 0, 0.45);
+}
+
+.fx-thumb {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: rgb(var(--grey2));
+}
+
+.fx-tile-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.45rem 0.7rem;
+    min-width: 0;
+}
+
+.fx-tile-text b,
+.fx-tile-text small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fx-tile-text b {
+    font-size: 1.25rem;
+    font-weight: 500;
+}
+
+.fx-tile-text small {
+    font-size: 1.1rem;
+    color: rgba(var(--text-muted));
+}
+
+.fx-tile-text .fx-tile-mark {
+    color: rgb(var(--light-blue));
+}
+
+#creator .fx-custom {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 1rem;
+    padding: 0.6rem 1rem;
+    text-align: left;
+    background: rgb(var(--grey));
+    border-radius: 0.5rem;
+    transition: background 0.15s;
+}
+
+#creator .fx-custom:hover:not(:disabled) {
+    background: rgb(var(--grey5));
+}
+
+.fx-custom span {
+    display: flex;
+    flex-direction: column;
+}
+
+.fx-custom b {
+    font-weight: 500;
+}
+
+.fx-custom small {
+    font-size: 1.2rem;
+    color: rgba(var(--text-muted));
+}
+
+/* Motion */
+
+.fx-motions {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+#creator .fx-motions button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.5rem 0.2rem;
+    font-size: 1.15rem;
+    line-height: 1.1;
+    color: rgba(var(--text-muted));
+    background: rgb(var(--grey));
+    border-radius: var(--radius);
+    transition: background 0.15s, color 0.15s;
+}
+
+#creator .fx-motions button:hover {
+    background: rgb(var(--grey5));
+}
+
+#creator .fx-motions button.is-active {
+    background: rgb(var(--blue));
+    color: #fff;
+}
+
+.fx-motions svg {
+    width: 3.6rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Timeline */
+
+.fx-timeline {
+    left: 2rem;
+    right: 46rem;
+    bottom: 2rem;
+    gap: 0.5rem;
+    max-width: 132rem;
+    margin: 0 auto;
+    padding: 1.2rem;
+}
+
+.fx-transport {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.fx-dose {
+    min-width: 4.2rem;
+    margin-left: 0.6rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.fx-gap {
+    flex: 1;
+}
+
+.fx-tracks {
+    display: grid;
+    grid-template-columns: 22rem minmax(0, 1fr);
+    gap: 0.4rem 1.4rem;
+    max-height: 32rem;
+    /* Up to the panel's edge, so points at the very end and the scrollbar have room beside the rows */
+    margin-right: -1.2rem;
+    padding: 0 0.6rem 0.5rem 0;
+    overflow: hidden auto;
+    scrollbar-gutter: stable;
+}
+
+.fx-track-head {
+    display: flex;
+    align-items: center;
+    height: 3rem;
+    padding-right: 0.2rem;
+    border-radius: var(--radius);
+    background: rgb(var(--dark4));
+}
+
+.fx-track-head.is-ruler {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    height: 2.4rem;
+    padding-left: 1rem;
+    background: rgb(var(--dark));
+    color: rgba(var(--text-muted));
+}
+
+.fx-track-head.is-selected {
+    background: rgb(var(--grey4));
+}
+
+#creator .fx-track-head .fx-icon-button {
+    width: 2.3rem;
+    height: 2.3rem;
+}
+
+#creator .fx-track-head svg {
+    width: 1.4rem;
+    height: 1.4rem;
+}
+
+/* Over its own row only, the list cuts off what goes past it */
+.fx-track-head .fx-tip::after {
+    bottom: auto;
+    top: 50%;
+    left: auto;
+    right: calc(100% + 0.4rem);
+    transform: translateY(-50%);
+}
+
+#creator .fx-track-name {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.7rem;
+    min-width: 0;
+    height: 100%;
+    padding: 0 0.4rem 0 0.8rem;
+    overflow: hidden;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.fx-track-name i {
+    width: 0.9rem;
+    height: 0.9rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+}
+
+.fx-track-head.is-muted .fx-track-name,
+.fx-track.is-muted {
+    opacity: 0.35;
+}
+
+.fx-ruler {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    height: 2.4rem;
+    font-size: 1.15rem;
+    color: rgba(var(--text-muted));
+    background: rgb(var(--dark));
+    border-bottom: 1px solid rgb(var(--grey5));
+    cursor: ew-resize;
+    touch-action: none;
+}
+
+.fx-ruler span {
+    position: absolute;
+    top: 0.3rem;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.fx-ruler span:first-child {
+    transform: none;
+}
+
+.fx-ruler span:nth-child(5) {
+    transform: translateX(-100%);
+}
+
+.fx-track {
+    position: relative;
+    height: 3rem;
+    border-radius: var(--radius);
+    background: rgb(var(--dark4));
+    touch-action: none;
+}
+
+.fx-track.is-selected {
+    box-shadow: inset 0 0 0 1px rgb(var(--grey5));
+}
+
+.fx-track svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius);
+}
+
+.fx-track polygon {
+    fill-opacity: 0.35;
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+    cursor: grab;
+}
+
+.fx-track polygon:active {
+    cursor: grabbing;
+}
+
+#creator .fx-point {
+    position: absolute;
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    transform: translate(-50%, -20%);
+    opacity: 0;
+    cursor: ew-resize;
+    z-index: 2;
+    transition: opacity 0.12s;
+}
+
+#creator .fx-point.is-low {
+    transform: translate(-50%, -80%);
+}
+
+#creator .fx-track:hover .fx-point,
+#creator .fx-track.is-selected .fx-point {
+    opacity: 1;
+}
+
+.fx-playhead {
+    position: absolute;
+    bottom: -0.1rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    background: #fff;
+    border-radius: 50% 50% 50% 0;
+    transform: translateX(-50%) rotate(-45deg);
+    pointer-events: none;
+}
+
+.fx-playhead.is-line {
+    top: -0.5rem;
+    bottom: 0;
+    width: 2px;
+    height: auto;
+    border-radius: 0;
+    opacity: 0.8;
+    transform: translateX(-50%);
+    z-index: 3;
+}
+
+#creator .fx-add-track {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    width: 22rem;
+    min-height: 2.8rem;
+    color: rgba(var(--text-muted));
+    border: 1px dashed rgb(var(--grey5));
+    border-radius: var(--radius);
+    transition: color 0.15s, border-color 0.15s;
+}
+
+#creator .fx-add-track:hover:not(:disabled) {
+    color: rgba(var(--text));
+    border-color: rgb(var(--text-sec));
+}
+
+/* Walking around: only the dose and a hint stay over the view */
+
+.fx-root.is-roaming .fx-panel,
+.fx-root.is-roaming .fx-timeline {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.fx-root.is-roaming .fx-panel {
+    transform: translateX(2rem);
+}
+
+.fx-root.is-roaming .fx-timeline {
+    transform: translateY(2rem);
+}
+
+#creator .fx-roam {
+    position: fixed;
+    left: 50%;
+    bottom: 3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.7rem 1.2rem;
+    background: rgba(var(--dark), 0.85);
+    border-radius: 0.5rem;
+    transform: translateX(-50%);
+}
+
+.fx-roam-dose {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.fx-roam-dose b {
+    min-width: 4rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.fx-roam-track {
+    flex: 1;
+    height: 0.6rem;
+    overflow: hidden;
+    background: rgba(var(--grey4), 0.9);
+    border-radius: 0.3rem;
+}
+
+.fx-roam-track i {
+    display: block;
+    height: 100%;
+    background: rgb(var(--blue));
+}
+
+.fx-dialog {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 30;
+}
+
+.fx-dialog-box {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 34rem;
+    padding: 1.4rem;
+    background: rgb(var(--dark3));
+    border: 1px solid rgb(var(--grey5));
+    border-radius: 1rem;
+}
+
+.fx-dialog-box h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-size: 1.6rem;
+    font-weight: 600;
+}
+
+.fx-dialog-box h2 svg {
+    color: rgb(var(--orange));
+}
+
+.fx-dialog-box .fx-row {
+    justify-content: flex-end;
+    margin-top: 0.6rem;
+}
+
+/* Fields */
+
+#creator .fx-tone-orange { --tone: var(--orange); }
+
+#creator .fx-title {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.fx-title i,
+.fx-card-head i,
+.fx-actions i {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+}
+
+#creator .fx-switch {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    text-align: left;
+    line-height: 1.3;
+}
+
+.fx-switch > span {
+    flex: 1;
+}
+
+.fx-switch small,
+.fx-number small {
+    font-size: 1.2rem;
+    color: rgba(var(--text-muted));
+}
+
+.fx-switch small {
+    display: block;
+}
+
+.fx-switch > i {
+    position: relative;
+    width: 3.2rem;
+    height: 1.8rem;
+    flex-shrink: 0;
+    border-radius: 2rem;
+    background: rgb(var(--grey5));
+    transition: background 0.15s;
+}
+
+.fx-switch > i::after {
+    content: "";
+    position: absolute;
+    top: 0.2rem;
+    left: 0.2rem;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s;
+}
+
+.fx-switch.is-on > i {
+    background: rgb(var(--blue));
+}
+
+.fx-switch.is-on > i::after {
+    transform: translateX(1.4rem);
+}
+
+.fx-number {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    line-height: 1.3;
+}
+
+.fx-number-box {
+    position: relative;
+    flex: 0 0 11rem;
+}
+
+.fx-number-box small {
+    position: absolute;
+    right: 0.8rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.fx-row > .fx-number,
+.fx-row > .fx-number .fx-number-box {
+    flex: 1;
+}
+
+.fx-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    align-items: end;
+    gap: 0.8rem;
+}
+
+.fx-columns .fx-number {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+}
+
+.fx-columns .fx-number-box {
+    flex: none;
+}
+
+#creator select.fx-input {
+    font: inherit;
+    color: inherit;
+}
+
+#creator .fx-chips svg {
+    width: 1.3rem;
+    height: 1.3rem;
+    margin-right: 0.3rem;
+    vertical-align: -0.2rem;
+}
+
+.fx-stripes {
+    display: block;
+    width: 4.4rem;
+    height: 1.2rem;
+    margin: 0.3rem 0;
+    border-radius: 1rem;
+}
+
+.fx-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.fx-arc {
+    width: 100%;
+    height: 7rem;
+    background: rgb(var(--dark4));
+    border-radius: 0.5rem;
+}
+
+.fx-arc polygon {
+    fill: rgba(var(--light-blue), 0.2);
+}
+
+.fx-arc polyline {
+    fill: none;
+    stroke: rgb(var(--light-blue));
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+}
+
+/* Actions and mixes */
+
+.fx-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+}
+
+#creator .fx-actions button,
+#creator .fx-list button {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    text-align: left;
+    background: rgb(var(--grey));
+    border-radius: 0.5rem;
+    transition: background 0.15s;
+}
+
+#creator .fx-actions button {
+    align-items: flex-start;
+}
+
+/* Level with the title's capitals */
+#creator .fx-actions i {
+    margin-top: 0.3rem;
+}
+
+#creator .fx-actions button:hover:not(:disabled),
+#creator .fx-list button:hover {
+    background: rgb(var(--grey5));
+}
+
+.fx-actions span,
+.fx-list span {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.fx-actions b,
+.fx-list b {
+    font-weight: 500;
+}
+
+.fx-actions small,
+.fx-list small {
+    font-size: 1.15rem;
+    color: rgba(var(--text-muted));
+}
+
+.fx-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.fx-list em {
+    flex-shrink: 0;
+    font-size: 1.15rem;
+    font-style: normal;
+    color: rgb(var(--light-blue));
+}
+
+.fx-list button.is-off span {
+    opacity: 0.5;
+}
+
+.fx-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding: 0.6rem 1rem 1rem;
+    background: rgb(var(--dark3));
+    border: 1px solid rgb(var(--grey3));
+    border-radius: 0.5rem;
+}
+
+.fx-card-head {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 3rem;
+}
+
+.fx-card-head b {
+    flex: 1;
+    font-weight: 500;
+}
+
+/* Clips on the timeline */
+
+.fx-tracks > hr {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 1px;
+    margin: 0.2rem 0;
+    border: none;
+    background: rgb(var(--grey4));
+}
+
+.fx-clip {
+    position: absolute;
+    top: 0.3rem;
+    bottom: 0.3rem;
+    min-width: 0.8rem;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--clip) 38%, rgb(var(--dark3)));
+    border-left: 3px solid var(--clip);
+    border-radius: 0.3rem;
+    cursor: grab;
+    touch-action: none;
+}
+
+.fx-clip.has-end {
+    border-right: 3px solid var(--clip);
+}
+
+.fx-clip.is-moment {
+    background: linear-gradient(to right, color-mix(in srgb, var(--clip) 38%, rgb(var(--dark3))), transparent 60%);
+}
+
+.fx-clip:active {
+    cursor: grabbing;
+}
+
+.fx-clip.is-selected {
+    box-shadow: inset 0 0 0 1.5px #fff;
+}
+
+.fx-clip > span {
+    display: block;
+    padding: 0 0.7rem;
+    overflow: hidden;
+    font-size: 1.15rem;
+    line-height: 2.4rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.fx-clip > i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: min(0.8rem, 35%);
+    cursor: ew-resize;
+}
+
+.fx-clip > i.is-start {
+    left: 0;
+}
+
+.fx-clip > i.is-end {
+    right: 0;
+}
+
+.fx-overdose {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: rgb(var(--red-text));
+    transform: translateX(-50%);
+}

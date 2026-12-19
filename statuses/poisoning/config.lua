@@ -1,3 +1,5 @@
+-- Shipped defaults, change them in game with /effectcreator. What is saved there is kept in the database and wins over this file
+
 -- Food or mushroom poisoning: nausea and vomiting first, then blurred sight, shaking and heavy legs
 -- There is no damage on purpose, whatever poisons the player (such as zyke_mushrooms) deals its own
 Config.Status.poisoning = {

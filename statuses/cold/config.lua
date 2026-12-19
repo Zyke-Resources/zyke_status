@@ -1,3 +1,5 @@
+-- Shipped defaults, change them in game with /effectcreator. What is saved there is kept in the database and wins over this file
+
 -- How cold the player is, from 0 (warm) to 100 (freezing)
 -- Every few seconds the player's outfit is weighed against the weather, and the value moves towards where that settles
 -- A t-shirt in a blizzard keeps getting colder, a puffer jacket in light snow keeps you warm

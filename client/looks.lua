@@ -10,6 +10,9 @@ local looks = {}
 
 local isOpen = false
 local isRoaming = false
+-- nil runs every action, whatever the dose
+---@type number?
+local roamDose = nil
 
 -- Events of the page that go straight to the server
 ---@type table<string, string>
@@ -76,10 +79,11 @@ local function roam(actions, dose)
     if (not isOpen or isRoaming) then return end
 
     isRoaming = true
+    roamDose = dose
 
     local tried = actions and #actions > 0 and Z.callback.request("zyke_status:TryEffectActions", nil, actions)
 
-    if (tried) then RunTriedActions(tried, dose) end
+    if (tried) then RunTriedActions(tried, roamDose) end
 
     SetNuiFocus(false, false)
     SetVisualPageRaised(true)
@@ -117,6 +121,14 @@ RegisterNUICallback("lookCreator", function(passed, cb)
         return cb({ok = true})
     elseif (event == "Roam") then
         roam(data.actions, data.dose)
+
+        return cb({ok = true})
+    elseif (event == "RoamDose") then
+        if (isRoaming and roamDose) then
+            roamDose = data.dose
+
+            SetTriedDose(roamDose)
+        end
 
         return cb({ok = true})
     elseif (event == "GetEffects") then

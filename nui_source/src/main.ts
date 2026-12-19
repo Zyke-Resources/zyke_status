@@ -25,7 +25,10 @@ type Message =
     | { action: "hide"; hidden: boolean }
     | { action: "looks"; looks: Look[] }
     | { action: "statusLooks"; looks: Look[] }
-    | { action: "testLook"; name: string; look: Look };
+    | { action: "statusEffectsChanged" }
+    | { action: "testLook"; name: string; look: Look }
+    | { action: "openCreator" }
+    | { action: "closeCreator" };
 
 // Least milliseconds between two draws. The page runs at the monitor's refresh rate, often far above the game's, and
 // every draw costs the graphics card the same. Overlays without the game's picture move slowly and need fewer
@@ -35,6 +38,9 @@ const OVERLAY_GAP = 13;
 const canvas = document.getElementById("layer") as HTMLCanvasElement;
 const setup: Setup = { gamePicture: "auto", pictureScale: 1 };
 let hidden = false;
+// The creator draws the fallback on request, and has the picture checked before a layer needs it
+let creatorOpen = false;
+let forcedFallback = false;
 let renderer: Renderer | null | undefined;
 let running = false;
 let frameId = 0;
@@ -85,13 +91,14 @@ const tick = (frameAt: number) => {
         return;
     }
 
-    const wantsGame = setup.gamePicture !== false && needsGame(frame.params);
+    const unchecked = creatorOpen && probeVerdict() === "unknown";
+    const wantsGame = setup.gamePicture !== false && !forcedFallback && (unchecked || needsGame(frame.params));
     drawGap = wantsGame ? PICTURE_GAP : OVERLAY_GAP;
 
     const probe = wantsGame ? probeColour(now) : null;
     const game = wantsGame && !probe && probeVerdict() === "picture";
 
-    const fallback = setup.gamePicture === false || probeVerdict() === "overlay";
+    const fallback = forcedFallback || setup.gamePicture === false || probeVerdict() === "overlay";
 
     gl.draw(frame, { game, fallback, probe, scale: setup.pictureScale });
 
@@ -116,6 +123,32 @@ const start = () => {
 
 // Once on load and again when Lua asks, whichever of the two came up last
 const sayReady = () => post("visualsReady", { presets: presetNames() });
+
+const openCreator = async () => {
+    creatorOpen = true;
+
+    const creator = await import("./editor/mount");
+
+    if (!creatorOpen) return;
+
+    creator.openCreator({
+        refresh: () => {
+            refreshLayers(performance.now());
+            start();
+        },
+        handle: (message: object) => handle(message as Message),
+        setFallback: (forced: boolean) => {
+            forcedFallback = forced;
+        },
+    });
+};
+
+const closeCreator = async () => {
+    creatorOpen = false;
+    forcedFallback = false;
+
+    (await import("./editor/mount")).closeCreator();
+};
 
 const handle = (message: Message) => {
     const now = performance.now();
@@ -149,14 +182,25 @@ const handle = (message: Message) => {
         case "looks":
             setLooks(message.looks);
             refreshLayers(now);
+            window.dispatchEvent(new Event("looksChanged"));
             break;
         case "statusLooks":
             setStatusLooks(message.looks);
             refreshLayers(now);
             break;
+        case "statusEffectsChanged":
+            window.dispatchEvent(new Event("statusEffectsChanged"));
+
+            return;
         case "testLook":
             setDraft(message.name, message.look);
             refreshLayers(now);
+            break;
+        case "openCreator":
+            void openCreator();
+            break;
+        case "closeCreator":
+            void closeCreator();
             break;
     }
 

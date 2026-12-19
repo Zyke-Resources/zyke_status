@@ -1,5 +1,5 @@
 import type { Frame } from "./compose";
-import { createGameTexture } from "./gl/gameTexture";
+import { createGameTexture, createPlainTexture } from "./gl/gameTexture";
 import { bindQuad, createProgram, createTarget, deleteTarget, type Program, type Target } from "./gl/program";
 import { blurSource, downSource, finalSource, pictureSource, probeSource } from "./gl/shaders";
 import { hasPicture, needsGame, withoutPicture, type Colour } from "./params";
@@ -26,7 +26,14 @@ export interface Renderer {
     uploadGame: (source: TexImageSource) => void;
 }
 
-export const createRenderer = (canvas: HTMLCanvasElement): Renderer | null => {
+export interface RendererOptions {
+    // Fixed size in pixels, the whole window without one
+    size?: [number, number];
+    // A picture of ours in place of the game's
+    sample?: boolean;
+}
+
+export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: RendererOptions = {}): Renderer | null => {
     const gl = canvas.getContext("webgl", {
         alpha: true,
         premultipliedAlpha: true,
@@ -47,7 +54,7 @@ export const createRenderer = (canvas: HTMLCanvasElement): Renderer | null => {
     bindQuad(gl);
     gl.disable(gl.BLEND);
 
-    const gameTexture = createGameTexture(gl);
+    const gameTexture = sample ? createPlainTexture(gl) : createGameTexture(gl);
     const pics: [Target | null, Target | null] = [null, null];
     let picIndex = 0;
     let hadTrails = false;
@@ -58,8 +65,8 @@ export const createRenderer = (canvas: HTMLCanvasElement): Renderer | null => {
 
     const resize = () => {
         const ratio = window.devicePixelRatio || 1;
-        const width = Math.max(1, Math.round(window.innerWidth * ratio));
-        const height = Math.max(1, Math.round(window.innerHeight * ratio));
+        const width = size ? size[0] : Math.max(1, Math.round(window.innerWidth * ratio));
+        const height = size ? size[1] : Math.max(1, Math.round(window.innerHeight * ratio));
 
         if (canvas.width !== width || canvas.height !== height) {
             canvas.width = width;
@@ -198,7 +205,8 @@ export const createRenderer = (canvas: HTMLCanvasElement): Renderer | null => {
             frameCount += 1;
 
             const aspect = canvas.width / canvas.height;
-            const game = options.game && needsGame(frame.params);
+            // A small picture shows the scene even when nothing in the look reads it
+            const game = options.game && (!!size || needsGame(frame.params));
             let source = gameTexture;
             let blurred: Target | null = null;
 

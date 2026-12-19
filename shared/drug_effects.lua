@@ -1,5 +1,6 @@
 -- Drug experiences: combinations, overdoses and the settings of the slump, blackout, trip, rush and body effects
 -- Status names here are "high.<substance>" for a high and the plain name for any other status, ex. "drunk"
+-- Combinations and which substances overdose can be changed in game with /effectcreator, what is saved there wins over this file
 
 Config.DrugEffects = {
     -- Audio scenes the effects start, any GTA audio scene name works, false turns that sound change off

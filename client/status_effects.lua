@@ -10,6 +10,11 @@ local isReady = false
 -- Actions of the effect creator that run on this player right now, by queue id
 ---@type table<string, QueueKey>
 local triedActions = {}
+-- Every action being tried, and which of them the dose has reached
+---@type EffectAction[]
+local triedList = {}
+---@type table<integer, boolean>
+local activeTried = {}
 local tryCount = 0
 
 -- Not queued: one hurts and the other shows once
@@ -182,6 +187,40 @@ function StopTriedActions()
     end
 
     triedActions = {}
+    triedList = {}
+    activeTried = {}
+end
+
+-- Starts the tried actions that are active at a dose and stops the others
+---@param dose? number @ nil runs all of them
+function SetTriedDose(dose)
+    local notification = nil
+
+    for i = 1, #triedList do
+        local action = triedList[i]
+        local isActive = not dose or (dose >= action.at and (not action.to or dose < action.to))
+
+        if (isActive ~= (activeTried[i] == true) and IsEffectEnabled(action.type)) then
+            -- The id the server knows the action's sound by
+            local queueId = ("creator:%s;%s"):format(GetPlayerServerId(PlayerId()), i)
+
+            activeTried[i] = isActive
+
+            if (action.type == "notification") then
+                if (isActive) then notification = action.value end
+            elseif (isActive and not notQueued[action.type]) then
+                triedActions[queueId] = action.type
+
+                AddToQueue(action.type, queueId, nil, action.value)
+            elseif (triedActions[queueId]) then
+                triedActions[queueId] = nil
+
+                if (DoseKeyExistsInQueueKey(action.type, queueId)) then RemoveFromQueue(action.type, queueId) end
+            end
+        end
+    end
+
+    if (notification) then PlayEffectNotification(notification) end
 end
 
 -- Runs actions on this player as if a status did, without the damage
@@ -192,27 +231,11 @@ function RunTriedActions(actions, dose, duration)
     StopTriedActions()
 
     local id = tryCount
-    local notification = nil
 
-    for i = 1, #actions do
-        local action = actions[i]
-        local isActive = not dose or (dose >= action.at and (not action.to or dose < action.to))
+    triedList = actions
 
-        if (isActive and IsEffectEnabled(action.type)) then
-            if (action.type == "notification") then
-                notification = action.value
-            elseif (not notQueued[action.type]) then
-                -- The id the server knows the action's sound by
-                local queueId = ("creator:%s;%s"):format(GetPlayerServerId(PlayerId()), i)
+    SetTriedDose(dose)
 
-                triedActions[queueId] = action.type
-
-                AddToQueue(action.type, queueId, nil, action.value)
-            end
-        end
-    end
-
-    if (notification) then PlayEffectNotification(notification) end
     if (not duration) then return end
 
     SetTimeout(math.floor(duration * 1000), function()

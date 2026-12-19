@@ -1,3 +1,4 @@
+-- Shipped defaults, change them in game with /effectcreator. What is saved there is kept in the database and wins over this file
 Config.Status.hunger = {
     ["base"] = {
         value = {

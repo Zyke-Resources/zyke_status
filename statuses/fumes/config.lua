@@ -1,3 +1,5 @@
+-- Shipped defaults, change them in game with /effectcreator. What is saved there is kept in the database and wins over this file
+
 -- Breathing in chemical fumes, such as at a lab station: coughing and stinging, watering eyes
 -- Not a high, a drug's inhalant high is the high status. There is no damage and no body animation, so a player at work
 -- keeps the station's clip while they cough

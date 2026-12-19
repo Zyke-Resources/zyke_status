@@ -12,3 +12,13 @@ export const presets: Record<string, Preset> = {
 };
 
 export const presetNames = () => Object.keys(presets);
+
+// Names by kind, in the order the files define them
+export const presetGroups = {
+    blocks: Object.keys(effectPresets),
+    drugs: Object.keys(drugPresets),
+    statuses: Object.keys(statusPresets),
+    films: Object.keys(lookPresets),
+};
+
+export type PresetGroup = keyof typeof presetGroups;

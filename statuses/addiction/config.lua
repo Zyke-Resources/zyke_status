@@ -1,3 +1,5 @@
+-- Shipped defaults, change them in game with /effectcreator. What is saved there is kept in the database and wins over this file
+
 -- Settings specifically for addiction
 -- `addiction` is how addicted you are, below the threshold it drains by itself, at or above it you are addicted and it stays until treated
 -- `value` is your satisfaction, it stays at 100.0 while you are not addicted and drains while you are, each use restores it
