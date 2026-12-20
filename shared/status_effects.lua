@@ -56,6 +56,10 @@ ActionLimits = {
     blackout = {duration = {1.0, 600.0}, cooldown = {1.0, 3600.0}, chance = {0.0, 1.0}},
     body = {overheat = {0.0, 10.0}, thirst = {0.0, 1000.0}},
     screenEffect = {intensity = {0.0, 3.0}},
+    swerve = {strength = {0.0, 1.0}},
+    shakyAim = {strength = {0.0, 1.0}},
+    paranoia = {volume = {0.0, 1.0}, cooldown = {1.0, 3600.0}},
+    needs = {hunger = {-1000.0, 1000.0}, thirst = {-1000.0, 1000.0}, stress = {-1000.0, 1000.0}},
 }
 
 -- Keys whose config holds the bare value, the creator always holds it as {value = ...}

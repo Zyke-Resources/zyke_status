@@ -5,7 +5,7 @@ import FxButton from "../controls/FxButton";
 import FxSlider from "../controls/FxSlider";
 import { minDose, useCreator } from "../CreatorContext";
 import { showDose } from "../effects/dose";
-import { hasValue, schema } from "../effects/schema";
+import { canTry, hasValue, schema } from "../effects/schema";
 import ActionFields from "../fields/ActionFields";
 import FxSwitch from "../fields/FxSwitch";
 import { useTranslation } from "../Translation";
@@ -40,7 +40,7 @@ const ActionPanel = ({ index }: { index: number }) => {
                 </section>
             )}
             <div className="fx-row">
-                {type !== "damage" && (
+                {canTry(type) && (
                     <FxButton icon={<DirectionsWalkIcon />} tone="blue" onClick={() => void roam(action)}>
                         {T("fx:try")}
                     </FxButton>

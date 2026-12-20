@@ -128,6 +128,10 @@ Config.Settings = {
         rush = true,
         body = true,
         face = true,
+        swerve = true,
+        shakyAim = true,
+        paranoia = true,
+        needs = true,
     },
     commands = {
         heal = {

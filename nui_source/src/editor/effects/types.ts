@@ -21,6 +21,10 @@ export type ActionType =
     | "slump"
     | "blackout"
     | "body"
+    | "needs"
+    | "swerve"
+    | "shakyAim"
+    | "paranoia"
     | "screenEffect";
 
 export type ActionValue = Record<string, unknown>;

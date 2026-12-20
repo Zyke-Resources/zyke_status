@@ -187,7 +187,7 @@ Admins set up every drug, status and mix in game with `/effectcreator`, `/status
 | Screen | Screen effects on their own, for use in mixes, configs and other resources |
 
 -   **Dose timeline:** Screen layers and player effects share one timeline that runs from no dose to a full one. Drag an effect to where it should start, drag its end to stop it early, double-click a row to add another step, or copy and paste. `Ctrl+Z` undoes.
--   **Player effects:** Speed, walking style, stumbling, no sprint or jump, notifications, reactions (animation, facial and sound), facial mood, damage, strength, camera shake, blurry vision, trips, rushes, slumps, blackouts and body heat.
+-   **Player effects:** Speed, walking style, stumbling, swerving, no sprint or jump, notifications, reactions (animation, facial and sound), facial mood, damage, strength, hunger, thirst and stress, camera shake, shaky aim, blurry vision, paranoia, trips, rushes, slumps, blackouts and body heat.
 -   **Screen layers:** Any preset below, or a custom layer built from every slider. Each has its own strength, speed, colours and rhythm (steady, pulse, heartbeat, flicker or waves). Up to 8 per effect.
 -   **Settings:** How fast it wears off, its come-up and comedown, when it overdoses, and the addiction values.
 -   **Duplicate:** Copying a drug makes a new one with its own name, such as `high.blue_magic`. Items and scripts use it by that name right away: `exports.zyke_status:AddToStatus(plyId, {"high", "blue_magic"}, 25.0)`.
@@ -277,6 +277,10 @@ New threshold keys available to any status alongside `screenEffect`, `walkingSty
 | `trip` | Pulses colour washes over the world on top of the status's visual layer (blending when two highs overlap) and spawns client-only hallucinations (animals fading in at the edge of view, or nearby pedestrians briefly appearing as animals) | `{palette = "acid", strength = 0.6, speed = 6.0, visions = 0.1}` (`speed` in seconds per colour; `visions` chance rolled every 12s) |
 | `rush` | Short burst of distorted audio, white flashes, camera wobble, and a chance to fall over on foot. Triggers on threshold entry and again on every new dose (such as each balloon) | `{duration = {6, 9}, fall = 0.3, flash = 0.8, shake = 1.0, tint = "redTint"}` (`tint` is an optional visual preset) |
 | `body` | Tracks stimulant body heat. Dancing (any played animation on foot) or running indoors or in hot clear weather builds heat; at `100`, the player overheats (blurred vision, stumbling, health and thirst drain) until resting. `thirst` also drains thirst per hour on the server | `{overheat = 1.0, thirst = 30.0}` |
+| `needs` | Raises or lowers hunger, thirst and stress for as long as the effect is active, worked out on the server every 10 seconds. Above `0` a need gets worse, below `0` it gets better. Where a status has several, the last one reached that changes a need counts, and different statuses add up | `{hunger = 60.0, thirst = 0.0, stress = -40.0}` (percent per hour) |
+| `swerve` | Keeps tugging the wheel from side to side while the player drives faster than 18 km/h, harder and faster with more strength. It adds to their own steering, so they have to keep correcting | `{strength = 0.5}` |
+| `shakyAim` | The crosshair wanders while the player aims, and stays still when they do not | `{strength = 0.5}` |
+| `paranoia` | Plays footsteps that come closer or whispers behind the player. Only that player hears them, and they stay in place when the player turns around | `{sound = "both", "steps" or "whispers", volume = 0.6, cooldown = {30, 90}}` (seconds) |
 | `face` | Sets the idle facial mood (such as a grin or heavy eyelids) | `"mood_happy_1"` (clip from `facials@gen_male@base`) |
 
 Additional threshold options:

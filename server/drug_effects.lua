@@ -1,4 +1,4 @@
--- Dose times for timed statuses, the body effects' thirst, overheating reports and waking a slumped player
+-- Dose times for timed statuses, overheating reports and waking a slumped player
 -- The client reads dosedAt and since against GetCloudTimeAsInt, so both are os.time() seconds
 
 local bodySettings = Config.DrugEffects.body
@@ -28,51 +28,7 @@ function OnStatusDosed(plyId, statusNames, prevValue)
     CheckOverdose(plyId)
 end
 
--- Highest value of a body field over the thresholds a status has reached, thresholds below the active one stay queued
----@param name string @ primary.secondary
----@param statusData PlayerStatus
----@param field string
----@return number
-local function getBodyValue(name, statusData, field)
-    local thresholdIdx = GetEffectThreshold(name, statusData)
-    if (thresholdIdx == -1) then return 0.0 end
-
-    local primary, secondary = SeparateStatusName(name)
-    local settings = GetStatusSettings(primary, secondary)
-    if (not settings) then return 0.0 end
-
-    local highest = 0.0
-
-    for i = 1, thresholdIdx do
-        local threshold = settings.effect[i]
-        local body = threshold.body
-        local value = type(body) == "table" and not HasEffectEnded(threshold, "body", statusData.value, IsStatusReversed(primary)) and body[field]
-
-        if (value and value > highest) then
-            highest = value
-        end
-    end
-
-    return highest
-end
-
--- Extra thirst per hour from the body effects of a player's highs
----@param plyId PlayerId
----@return number
-local function getBodyThirst(plyId)
-    local high = GetPlayerBaseStatusTable(plyId, "high")
-    if (not high) then return 0.0 end
-
-    local thirst = 0.0
-
-    for secondary, statusData in pairs(high.values) do
-        thirst += getBodyValue("high." .. secondary, statusData, "thirst")
-    end
-
-    return thirst
-end
-
--- Body thirst and a fallback overdose check, a high that drains still counts towards an overdose until it is gone
+-- A fallback overdose check, a high that drains still counts towards an overdose until it is gone
 CreateThread(function()
     while (true) do
         Wait(bodyInterval * 1000)
@@ -80,16 +36,7 @@ CreateThread(function()
         local frozenPlys = GetFrozenPlayers()
 
         for plyId, statuses in pairs(Cache.statuses) do
-            if (frozenPlys[plyId] or not statuses.high or not next(statuses.high.values)) then goto continue end
-
-            CheckOverdose(plyId)
-
-            local thirst = getBodyThirst(plyId)
-            if (thirst > 0.0) then
-                RemoveFromStatus(plyId, {"thirst"}, GetDrainPerSecond(thirst) * bodyInterval, nil, true)
-            end
-
-            ::continue::
+            if (not frozenPlys[plyId] and statuses.high and next(statuses.high.values)) then CheckOverdose(plyId) end
         end
     end
 end)

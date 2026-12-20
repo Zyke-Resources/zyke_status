@@ -3,7 +3,7 @@ import type { ActionType, ActionValue } from "./types";
 // What each action can be set to, in the order its panel shows it. The server clamps the same numbers again
 
 export type Field =
-    | { kind: "slider"; key: string; label: string; min: number; max: number; step?: number; normal?: number; format: "percent" | "times" | "perSecond" | "seconds" | "perHour" }
+    | { kind: "slider"; key: string; label: string; min: number; max: number; step?: number; normal?: number; format: "percent" | "times" | "perSecond" | "seconds" | "perHour" | "change" }
     // Two numbers the game picks between, in seconds
     | { kind: "range"; key: string; label: string; min: number; max: number; normal: [number, number] }
     // Known values by their locale key. `isOpen` takes any other name too
@@ -26,6 +26,9 @@ const shakes = ["DRUNK_SHAKE", "HAND_SHAKE", "FAMILY5_DRUG_TRIP_SHAKE", "SKY_DIV
 
 const chance: Field = { kind: "slider", key: "chance", label: "fx:field:chance", min: 0, max: 1, normal: 1, format: "percent" };
 const cooldown: Extract<Field, { kind: "range" }> = { kind: "range", key: "cooldown", label: "fx:field:cooldown", min: 1, max: 3600, normal: [60, 120] };
+
+// Worse above 0, better below
+const need = (key: string): Field => ({ kind: "slider", key, label: `fx:status:${key}`, min: -200, max: 200, step: 5, normal: 0, format: "change" });
 
 export const schema: Record<ActionType, ActionSchema> = {
     movementSpeed: { colour: "#42a5f5", start: { value: 1.1 }, fields: [{ kind: "slider", key: "value", label: "fx:speed", min: 0.5, max: 1.49, normal: 1, format: "percent" }] },
@@ -103,6 +106,18 @@ export const schema: Record<ActionType, ActionSchema> = {
             { kind: "slider", key: "thirst", label: "fx:status:thirst", min: 0, max: 200, step: 5, normal: 0, format: "perHour" },
         ],
     },
+    needs: { colour: "#9ccc65", start: { hunger: 60 }, fields: [need("hunger"), need("thirst"), need("stress")] },
+    swerve: { colour: "#29b6f6", start: { strength: 0.5 }, fields: [{ kind: "slider", key: "strength", label: "fx:strength", min: 0, max: 1, normal: 0.5, format: "percent" }] },
+    shakyAim: { colour: "#ffca28", start: { strength: 0.5 }, fields: [{ kind: "slider", key: "strength", label: "fx:strength", min: 0, max: 1, normal: 0.5, format: "percent" }] },
+    paranoia: {
+        colour: "#78909c",
+        start: { sound: "both", volume: 0.6, cooldown: [30, 90] },
+        fields: [
+            { kind: "choice", key: "sound", label: "fx:field:hears", group: "hears", options: ["both", "steps", "whispers"], normal: "both" },
+            { kind: "slider", key: "volume", label: "fx:field:volume", min: 0, max: 1, normal: 0.6, format: "percent" },
+            { ...cooldown, normal: [30, 90] },
+        ],
+    },
     screenEffect: {
         colour: "#4f8bff",
         start: { value: "softBlue", intensity: 1 },
@@ -115,11 +130,14 @@ export const schema: Record<ActionType, ActionSchema> = {
 
 // In the order the Add tab shows them
 export const actionGroups: { id: string; types: ActionType[] }[] = [
-    { id: "move", types: ["movementSpeed", "walkingStyle", "stumble", "blockSprinting", "blockJumping"] },
-    { id: "body", types: ["notification", "reaction", "face", "damage", "strength", "body"] },
-    { id: "senses", types: ["cameraShaking", "blurryVision", "trip"] },
+    { id: "move", types: ["movementSpeed", "walkingStyle", "stumble", "swerve", "blockSprinting", "blockJumping"] },
+    { id: "body", types: ["notification", "reaction", "face", "damage", "strength", "body", "needs"] },
+    { id: "senses", types: ["cameraShaking", "shakyAim", "blurryVision", "paranoia", "trip"] },
     { id: "moments", types: ["rush", "slump", "blackout"] },
 ];
+
+// Damage would hurt the admin, and the server changes needs too slowly to feel
+export const canTry = (type: ActionType) => type !== "damage" && type !== "needs";
 
 // One of a kind at a time does the job, so a second one has nothing to add
 export const hasValue = (type: ActionType) => schema[type].fields.length > 0 || type === "reaction";

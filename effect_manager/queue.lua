@@ -18,10 +18,13 @@
 ---| "rush"
 ---| "body"
 ---| "face"
+---| "swerve"
+---| "shakyAim"
+---| "paranoia"
 
 ---@alias QueueData { value: RichEffectValue }
 
----@alias RichEffectValue BlockJumpingValue | BlockSprintingValue | BlurryVisionValue | CameraShakingValue | MovementSpeedValue | ScreenEffectValue | StrengthValue | StumbleValue | WalkingStyleValue | ReactionValue | SlumpValue | BlackoutValue | TripValue | RushValue | BodyValue | FaceValue
+---@alias RichEffectValue BlockJumpingValue | BlockSprintingValue | BlurryVisionValue | CameraShakingValue | MovementSpeedValue | ScreenEffectValue | StrengthValue | StumbleValue | WalkingStyleValue | ReactionValue | SlumpValue | BlackoutValue | TripValue | RushValue | BodyValue | FaceValue | SwerveValue | ShakyAimValue | ParanoiaValue
 
 ---@alias EffectValueInput string | number | boolean | RichEffectValue
 
@@ -139,6 +142,9 @@ function AddToQueue(queueKey, queueId, thresholdIdx, value, newThresholdToActiva
     end
 
     if (not IsEffectEnabled(queueKey)) then return false end
+
+    -- Effects the server runs have no functions here, such as needs
+    if (not funcs[queueKey]) then return false end
 
     if (queues[queueKey] and queues[queueKey][queueId]) then
         error(("Queue already exists for queueKey: '%s' and queueId: '%s'"):format(queueKey, queueId))

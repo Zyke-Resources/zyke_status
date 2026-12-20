@@ -42,6 +42,7 @@ loader {
     "shared/visuals.lua",
     "shared/drug_effects.lua",
     "shared/functions.lua",
+    "shared/felt_value.lua",
     "shared/combinations.lua",
 
     -- Server only
@@ -66,6 +67,7 @@ loader {
 
     "server/overdose.lua",
     "server/drug_effects.lua",
+    "server/needs.lua",
 
     "dev/server/main.lua",
     "shortcuts/server.lua",
@@ -114,6 +116,9 @@ loader {
     "client:effect_manager/effects/rush.lua",
     "client:effect_manager/effects/body.lua",
     "client:effect_manager/effects/face.lua",
+    "client:effect_manager/effects/swerve.lua",
+    "client:effect_manager/effects/shakyAim.lua",
+    "client:effect_manager/effects/paranoia.lua",
 
     "client/overdose.lua",
     "client/status_effects.lua",

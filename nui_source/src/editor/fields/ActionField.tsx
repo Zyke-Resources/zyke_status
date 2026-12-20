@@ -1,4 +1,5 @@
 import type { Field } from "../effects/schema";
+import { asChange } from "../effects/summary";
 import { useCreator } from "../CreatorContext";
 import FxSlider, { asPercent, asTimes } from "../controls/FxSlider";
 import { presetLabel } from "../lookTools";
@@ -22,6 +23,7 @@ const formats = (T: Translate) => ({
     times: asTimes,
     perSecond: (value: number) => T("fx:unit:perSecond", [value.toFixed(1)]),
     perHour: (value: number) => T("fx:unit:perHour", [value]),
+    change: (value: number) => T("fx:unit:perHour", [asChange(value)]),
     seconds: (value: number) => T("fx:seconds", [value]),
 });
 

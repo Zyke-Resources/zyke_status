@@ -1,4 +1,5 @@
 import { composeFrame, pauseClock } from "./compose";
+import { hear, stopHeard, turnHeard, type Heard } from "./hear";
 import { addLayer, clearLayers, hasLayers, refreshLayers, removeLayer, setLayer, type LayerInput } from "./layers";
 import { setDraft, setLooks, setStatusLooks } from "./looks/registry";
 import type { Look } from "./looks/types";
@@ -27,6 +28,9 @@ type Message =
     | { action: "statusLooks"; looks: Look[] }
     | { action: "statusEffectsChanged" }
     | { action: "testLook"; name: string; look: Look }
+    | ({ action: "hear" } & Heard)
+    | { action: "turnHeard"; angle: number }
+    | { action: "stopHeard" }
     | { action: "openCreator" }
     | { action: "closeCreator" };
 
@@ -156,6 +160,18 @@ const handle = (message: Message) => {
     switch (message.action) {
         case "hello":
             sayReady();
+
+            return;
+        case "hear":
+            void hear(message);
+
+            return;
+        case "turnHeard":
+            turnHeard(message.angle);
+
+            return;
+        case "stopHeard":
+            stopHeard();
 
             return;
         case "add":
