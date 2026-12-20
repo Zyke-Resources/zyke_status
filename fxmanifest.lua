@@ -51,6 +51,8 @@ loader {
     -- Statuses, we register these early because they have no dependencies except the Cache existing
     "server/register_statuses.lua",
     "shared:statuses/registry.lua",
+    "shared/status_effects.lua",
+    "shared/effect_defaults.lua",
 
     "server/functions.lua",
     "server/body_record.lua",
@@ -75,11 +77,17 @@ loader {
 
     "server/reaction_sounds.lua",
 
+    "server/effect_reader.lua",
+    "server/looks.lua",
+    "server/effect_basics.lua",
+    "server/status_effects.lua",
+
     "server/initialize.lua",
 
     -- Client only
     "client/main.lua",
     "client/visuals.lua",
+    "client/looks.lua",
 
     "client/functions.lua",
     "client/events.lua",
@@ -108,6 +116,7 @@ loader {
     "client:effect_manager/effects/face.lua",
 
     "client/overdose.lua",
+    "client/status_effects.lua",
 
     "client/small_resources/driving.lua",
     "client/small_resources/shooting.lua",

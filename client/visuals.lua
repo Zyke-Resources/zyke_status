@@ -49,13 +49,25 @@ local watchLinger = 5000
 -- focus, else this often in milliseconds, for a focus that came and went between two wakes
 local pageZIndex = -1
 local pageZInterval = 500
+-- Over the other pages while the effect creator is open
+local raisedZIndex = 900
+local isRaised = false
+
+-- Looks admins made, by name, nil until client/looks.lua has them
+---@type table<string, Look>?
+local looks = nil
+-- What each status draws, named by GetStatusLookName
+---@type table<string, Look>
+local statusLooks = {}
+-- Layer and look name of an unsaved look an admin shows this player
+local testLook = "look:test"
 
 -- The preset a name draws: a preset, a timecycle name from before the visual layer, or the fallback
 ---@param name string
 ---@param owner string
 ---@return string, string?
 local function resolvePreset(name, owner)
-    if (not presetNames or presetNames[name]) then return name end
+    if (not presetNames or presetNames[name] or (looks and looks[name]) or statusLooks[name] or name == testLook) then return name end
 
     local mapped = settings.timecycles[name]
     if (type(mapped) == "string") then return mapped end
@@ -80,6 +92,9 @@ end
 ---@param layer VisualLayer
 ---@param fadeIn number
 local function sendAdd(id, layer, fadeIn)
+    -- May be the name of a look that is still on its way, SetVisualLooks adds it then
+    if (not looks and not statusLooks[layer.preset] and not (presetNames and presetNames[layer.preset]) and not settings.timecycles[layer.preset]) then return end
+
     local preset, colour = resolvePreset(layer.preset, layer.owner)
 
     SendNUIMessage({
@@ -122,7 +137,7 @@ local function watchScreen()
             if (focused or wasFocused or GetGameTimer() >= lowerAt) then
                 lowerAt = GetGameTimer() + pageZInterval
 
-                SetNuiZindex(pageZIndex)
+                SetNuiZindex(isRaised and raisedZIndex or pageZIndex)
             end
 
             wasFocused = focused
@@ -142,6 +157,83 @@ local function watchScreen()
 
         if (hidden) then SendNUIMessage({action = "hide", hidden = false}) end
     end)
+end
+
+local function sendLooks()
+    local list = {}
+
+    for _, look in pairs(looks or {}) do
+        list[#list + 1] = look
+    end
+
+    SendNUIMessage({action = "looks", looks = list})
+end
+
+local function sendStatusLooks()
+    if (not presetNames) then return end
+
+    local list = {}
+
+    for name, look in pairs(statusLooks) do
+        local lookLayers = {}
+
+        for i = 1, #look.layers do
+            local layer = look.layers[i]
+
+            -- A preset of a config may be gone or misspelt
+            lookLayers[i] = layer
+            if (layer.preset ~= "custom" and not presetNames[layer.preset]) then
+                lookLayers[i] = Z.table.copy(layer)
+                lookLayers[i].preset = resolvePreset(layer.preset, name)
+            end
+        end
+
+        list[#list + 1] = {name = name, label = "", layers = lookLayers}
+    end
+
+    SendNUIMessage({action = "statusLooks", looks = list})
+end
+
+-- Takes what every status draws, those shown now change in place
+---@param list Look[]
+function SetStatusLooks(list)
+    statusLooks = {}
+
+    for i = 1, #list do
+        statusLooks[list[i].name] = list[i]
+    end
+
+    sendStatusLooks()
+end
+
+-- Takes the looks admins made. Layers that name a look which came or went are drawn again
+---@param newLooks table<string, Look>
+function SetVisualLooks(newLooks)
+    local known = looks
+
+    looks = {}
+
+    for name, look in pairs(newLooks) do
+        looks[name] = look
+    end
+
+    if (not presetNames) then return end
+
+    sendLooks()
+
+    for id, layer in pairs(layers) do
+        local name = layer.preset
+        local isNew = not known and not presetNames[name] and not settings.timecycles[name]
+
+        if (isNew or (known and (known[name] ~= nil) ~= (looks[name] ~= nil))) then sendAdd(id, layer, 0.5) end
+    end
+end
+
+---@param raised boolean @ Over the pages of every other resource, for the effect creator
+function SetVisualPageRaised(raised)
+    isRaised = raised
+
+    SetNuiZindex(raised and raisedZIndex or pageZIndex)
 end
 
 ---@param id string
@@ -195,6 +287,16 @@ function AddVisual(id, preset, opts, owner)
     watchScreen()
 
     return true
+end
+
+---@param look Look
+---@param strength number
+---@param duration number @ Seconds
+function ShowTestLook(look, strength, duration)
+    if (not presetNames) then return end
+
+    SendNUIMessage({action = "testLook", name = testLook, look = look})
+    AddVisual(testLook, testLook, {strength = strength, duration = duration, fadeIn = 1.0, fadeOut = 1.0})
 end
 
 -- Changes a layer in place: a new strength is reached over `fade` seconds
@@ -285,6 +387,10 @@ RegisterNUICallback("visualsReady", function(data, cb)
     end
 
     SendNUIMessage({action = "setup", gamePicture = settings.gamePicture, pictureScale = settings.pictureScale})
+
+    sendStatusLooks()
+
+    if (looks) then sendLooks() end
 
     for id, layer in pairs(layers) do
         sendAdd(id, layer, 0.5)

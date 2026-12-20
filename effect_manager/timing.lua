@@ -37,6 +37,7 @@ function GetThresholdGlide(queueId, key)
     local settings = GetStatusSettings(primary, secondary)
     local effects = settings and settings.effect
     if (not effects or not effects[idx]) then return 0.0, nil end
+    if (effects[idx].ends and effects[idx].ends[key]) then return 0.0, nil end
 
     for i = idx + 1, #effects do
         local nextValue = effects[i][key]

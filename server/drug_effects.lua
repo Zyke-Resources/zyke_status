@@ -44,8 +44,9 @@ local function getBodyValue(name, statusData, field)
     local highest = 0.0
 
     for i = 1, thresholdIdx do
-        local body = settings.effect[i].body
-        local value = type(body) == "table" and body[field]
+        local threshold = settings.effect[i]
+        local body = threshold.body
+        local value = type(body) == "table" and not HasEffectEnded(threshold, "body", statusData.value, IsStatusReversed(primary)) and body[field]
 
         if (value and value > highest) then
             highest = value

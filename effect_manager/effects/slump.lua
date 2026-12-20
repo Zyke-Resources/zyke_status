@@ -43,7 +43,7 @@ local function rollSlump(val)
         end,
     })
 
-    if (started and val.notification) then Z.notify(val.notification) end
+    if (started and val.notification) then PlayEffectNotification({value = val.notification}) end
 end
 
 RegisterQueueKey("slump", {

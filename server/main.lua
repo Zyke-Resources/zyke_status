@@ -93,6 +93,25 @@ function PopulateStatusTimeout(primary)
     end
 end
 
+-- After an admin changed how fast statuses of this type drain
+---@param primary PrimaryName
+function RefreshStatusTimeouts(primary)
+    local old = statusTimeouts[primary] or {}
+
+    statusTimeouts[primary] = nil
+    highPriorityStatuses[primary] = nil
+
+    PopulateStatusTimeout(primary)
+
+    for secName, timeout in pairs(statusTimeouts[primary] or {}) do
+        timeout.lastUpdated = old[secName] and old[secName].lastUpdated or timeout.lastUpdated
+    end
+
+    for plyId in pairs(Cache.statuses) do
+        if (ShouldBePriorityPlayer(plyId)) then AddPriorityPlayer(plyId) end
+    end
+end
+
 -- SecondaryName, multiplier
 ---@alias PlyStatusesToUpdate {[1]: SecondaryName, [2]: number}
 

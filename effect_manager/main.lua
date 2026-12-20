@@ -11,24 +11,22 @@ local prevThresholdIdxs = {}
 ---@type table<string, Combination>
 local activeCombinations = {}
 
+-- What restarts because an admin changed it, by status name or combination key, so its notifications don't play again
+---@type table<string, true>
+local quietStarts = {}
+
 -- We check to see if a translations exists, and if so, use it
 -- We also allow direct notification messages without any translations for easy of configuration
 ---@param notif {value: string, type?: string}
-local function playNotification(notif)
-    local translation = Translations[notif.value]
-    if (not translation) then
-        Z.notify(notif.value, nil, nil, true, notif.type)
-    else
-        Z.notify(notif.value, notif.type)
-    end
+function PlayEffectNotification(notif)
+    Z.notify(notif.value, nil, nil, Translations[notif.value] == nil, notif.type)
 end
 
 -- We register and cache the effects, this way we can override and run custom functionality for specific drugs easily
 ---@param name StatusName
 function RegisterEffectFunctions(name)
     local primary, secondary = SeparateStatusName(name)
-    local statusSettings = GetStatusSettings(primary, secondary)
-    if (not statusSettings) then return end
+    if (not GetStatusSettings(primary, secondary)) then return end
 
     Z.debug("[Effects] Registering effect functions for", name)
 
@@ -38,9 +36,44 @@ function RegisterEffectFunctions(name)
         return queueIdPrefix .. ";" .. thresholdIdx
     end
 
+    -- Read every time, an admin can change the status while it runs
+    ---@param thresholdIdx integer
+    ---@return table
+    local function getThreshold(thresholdIdx)
+        return GetStatusSettings(primary, secondary).effect[thresholdIdx]
+    end
+
+    ---@param threshold table
+    ---@param key string
+    ---@return boolean
+    local function hasEnded(threshold, key)
+        if (not threshold.ends) then return false end
+
+        return HasEffectEnded(threshold, key, GetFeltStatusValue(primary, secondary), IsStatusReversed(primary))
+    end
+
+    -- Effects that end before the top go and come back as the value passes their end
+    ---@param threshold table
+    ---@param thresholdIdx integer
+    local function updateEnds(threshold, thresholdIdx)
+        local queueId = getQueueId(thresholdIdx)
+
+        for key in pairs(threshold.ends) do
+            if (key ~= "damage" and key ~= "notification" and IsEffectEnabled(key)) then
+                local isQueued = DoseKeyExistsInQueueKey(key, queueId)
+                local shouldEnd = hasEnded(threshold, key)
+
+                if (isQueued and shouldEnd) then RemoveFromQueue(key, queueId) end
+                if (not isQueued and not shouldEnd) then AddToQueue(key, queueId, thresholdIdx) end
+            end
+        end
+    end
+
     EffectFunctions[name] = {
         onStart = function(val, thresholdIdx, _, highestThresholdIdx, effectMultiplier)
             -- print("onStart", name, thresholdIdx, highestThresholdIdx)
+
+            local threshold = getThreshold(thresholdIdx)
 
             -- Loops all of the existing queue keys, so that we can run all of the effects and queue them
             -- So for the thresholdIdxs, simply send in what thresholdIdx to run, and it will add all of them to the queue
@@ -48,8 +81,8 @@ function RegisterEffectFunctions(name)
             for i = 1, #keys do
                 if (not IsEffectEnabled(keys[i])) then goto continue end
 
-                local effectValue = statusSettings.effect[thresholdIdx][keys[i]]
-                if (effectValue) then
+                local effectValue = threshold[keys[i]]
+                if (effectValue and not hasEnded(threshold, keys[i])) then
                     -- For reactions: avoid spamming if you surpass multiple thresholds at once
                     -- Only play the highest threshold's reaction, unless 'force' is set on the reaction config
                     -- This mirrors the notification anti-spam system
@@ -68,8 +101,8 @@ function RegisterEffectFunctions(name)
             -- Notifications
             -- These are not reliant on the queue system & will play once a threshold has been reached
 
-            local notif = statusSettings.effect[thresholdIdx].notification
-            if (notif and IsEffectEnabled("notification")) then
+            local notif = threshold.notification
+            if (notif and not quietStarts[name] and IsEffectEnabled("notification")) then
                 -- Avoid a spam of notifications if you surpass multiple trehsholds at once
                 -- This ensures only the highest threshold notification is played
                 -- You can use the `force` option to force the notification to play regardless of the last threshold hit
@@ -77,7 +110,7 @@ function RegisterEffectFunctions(name)
                 --- but if you add the `force` option, it will play the last notification along with each notification that has the force option that you surpass
                 if (highestThresholdIdx == thresholdIdx or notif?.force) then
                     if (notif.play == "start") then
-                        playNotification(notif)
+                        PlayEffectNotification(notif)
                     end
                 end
             end
@@ -85,25 +118,30 @@ function RegisterEffectFunctions(name)
         onTick = function(val, thresholdIdx, _, highestThresholdIdx, effectMultiplier)
             -- print("onTick", name, thresholdIdx, highestThresholdIdx)
 
-            if (statusSettings.effect[thresholdIdx].damage and IsEffectEnabled("damage")) then
+            local threshold = getThreshold(thresholdIdx)
+
+            if (threshold.ends) then updateEnds(threshold, thresholdIdx) end
+
+            if (threshold.damage and IsEffectEnabled("damage") and not hasEnded(threshold, "damage")) then
                 -- Dangerous combinations hurt more
                 local comboMultiplier = GetCombinationMultiplier(activeCombinations, name, "damage")
-                local amount = statusSettings.effect[thresholdIdx].damage * effectMultiplier * comboMultiplier
+                local amount = threshold.damage * effectMultiplier * comboMultiplier
 
                 AddToStat("health", -amount)
             end
         end,
         onStop = function(_, thresholdIdx, _, highestThresholdIdx)
             -- A "stop" notification plays when the value falls below its threshold, such as a craving on the way down
-            local notif = statusSettings.effect[thresholdIdx].notification
+            local threshold = getThreshold(thresholdIdx)
+            local notif = threshold.notification
             if (notif and notif.play == "stop" and highestThresholdIdx == thresholdIdx and IsEffectEnabled("notification")) then
-                playNotification(notif)
+                PlayEffectNotification(notif)
             end
 
             local keys = GetExistingQueueKeys()
 
             for i = 1, #keys do
-                local value = statusSettings.effect[thresholdIdx][keys[i]]
+                local value = threshold[keys[i]]
 
                 if (value) then
                     RemoveFromQueue(keys[i], getQueueId(thresholdIdx), value)
@@ -159,6 +197,18 @@ end
 ---@type table<StatusName, {value: number, thresholdIdx: integer}>
 local prevEffects = {} -- Keep track of previous effects
 
+-- The value the thresholds of a status the player has are checked against now
+---@param primary PrimaryName
+---@param secondary SecondaryName
+---@return number
+function GetFeltStatusValue(primary, secondary)
+    local entry = Cache.statuses and Cache.statuses[primary] and Cache.statuses[primary].values[secondary]
+    local settings = GetStatusSettings(primary, secondary)
+    if (not entry or not settings) then return 0.0 end
+
+    return (GetFeltValue(settings, entry))
+end
+
 -- The status data its thresholds are checked against, a status with an `arc` is felt by the time since its doses
 ---@param primary PrimaryName
 ---@param secondary SecondaryName
@@ -184,8 +234,9 @@ local function startCombination(name, combination)
         end
     end
 
-    if (combination.notification and IsEffectEnabled("notification")) then
-        Z.notify(combination.notification)
+    local notif = combination.notification
+    if (notif and not quietStarts[queueId] and IsEffectEnabled("notification")) then
+        PlayEffectNotification(type(notif) == "table" and notif or {value = notif})
     end
 end
 
@@ -221,8 +272,47 @@ local lastProcessedStatuses = nil
 local loopId = nil -- Current loop id that should remain active
 local processingStatuses = false -- Flag to check if we're currently processing the statuses, avoids timing issues when switching between loop ids
 
+-- Stops what the statuses and combinations an admin is about to change run, the next tick starts them anew
+---@param isChanged fun(primary: PrimaryName, secondary: SecondaryName): boolean
+---@param changedMixes table<string, true>
+function StopChangedEffects(isChanged, changedMixes)
+    while (processingStatuses) do Wait(0) end
+
+    local keys = GetExistingQueueKeys()
+
+    for name, values in pairs(prevEffects) do
+        local primary, secondary = SeparateStatusName(name)
+
+        if (isChanged(primary, secondary)) then
+            for i = 1, values.thresholdIdx do
+                local queueId = name .. ";" .. i
+
+                for j = 1, #keys do
+                    if (DoseKeyExistsInQueueKey(keys[j], queueId)) then RemoveFromQueue(keys[j], queueId) end
+                end
+            end
+
+            prevEffects[name] = nil
+            prevThresholdIdxs[name] = nil
+            quietStarts[name] = true
+        end
+    end
+
+    for name in pairs(changedMixes) do
+        if (activeCombinations[name]) then
+            stopCombination(name, activeCombinations[name])
+
+            activeCombinations[name] = nil
+            quietStarts["combo." .. name] = true
+        end
+    end
+end
+
 local useDebug = Config.Settings.debug
 AddEventHandler("zyke_status:OnStatusFetched", function()
+    -- What admins changed comes from the server, effects started before it would start twice
+    while (not AreStatusEffectsReady()) do Wait(50) end
+
     -- Catches edge cases with milliseconds of difference when iterating the loop & when we want to launch a new loop
     while (processingStatuses) do Wait(1) Z.debug("Waiting for statuses to finish processing...") end
 
@@ -314,6 +404,8 @@ AddEventHandler("zyke_status:OnStatusFetched", function()
 
             updateCombinations()
             UpdateStatusVisuals()
+
+            quietStarts = {}
         end
 
         processingStatuses = false

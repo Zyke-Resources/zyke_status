@@ -17,7 +17,9 @@ local rateLimitMs = 500
 -- Build the sound registry from all Config.Status threshold effects
 -- queueIds in the effect_manager follow the pattern: "statusType.subName;thresholdIdx"
 -- For non-multi statuses, the secondary can default to the primary name (ex. stress.stress instead of stress.base)
-local function buildSoundRegistry()
+function BuildReactionSounds()
+    soundRegistry = {}
+
     for statusType, statusSettings in pairs(Config.Status) do
         for subName, subConfig in pairs(statusSettings) do
             if (subConfig.effect) then
@@ -49,7 +51,23 @@ local function buildSoundRegistry()
     Z.debug("Reaction sound registry built with " .. count .. " entries.")
 end
 
-buildSoundRegistry()
+BuildReactionSounds()
+
+-- Reactions an admin tries in the effect creator, by their queue id
+---@type table<string, table>
+local triedSounds = {}
+
+---@param queueId string
+---@param sound table
+---@param seconds number @ How long it stays allowed
+function AllowTriedReactionSound(queueId, sound, seconds)
+    triedSounds[queueId] = sound
+
+    SetTimeout(seconds * 1000, function()
+        -- A later try of the same one has its own time
+        if (triedSounds[queueId] == sound) then triedSounds[queueId] = nil end
+    end)
+end
 
 ---@param soundConfig { name: string | string[] | { male: string | string[], female: string | string[] }, volume: number, distance: number }
 ---@param gender string? @ "male" or "female"
@@ -95,7 +113,7 @@ Z.callback.register("zyke_status:ReactionSound", function(plyId, queueId, action
     if (action ~= "start") then return false end
 
     -- Validate against registry
-    local soundConfig = soundRegistry[queueId]
+    local soundConfig = soundRegistry[queueId] or triedSounds[queueId]
     if (not soundConfig) then
         Z.debug("^1[zyke_status] Rejected reaction sound request from " .. tostring(plyId) .. " — unregistered queueId: " .. tostring(queueId) .. "^7")
         return false
