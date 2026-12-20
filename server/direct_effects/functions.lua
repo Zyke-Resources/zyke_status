@@ -182,8 +182,8 @@ CreateThread(function()
 
 			for queueKey, directEffectData in pairs(plyEffects) do
 				local removedIdxs = 0
-				for i = 1, #directEffectData do
-					i = i - removedIdxs
+				for n = 1, #directEffectData do
+					local i = n - removedIdxs
 
 					local effect = directEffectData[i]
 					local totalCanRemove = effect.duration
