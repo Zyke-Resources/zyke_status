@@ -115,6 +115,19 @@ end
 -- SecondaryName, multiplier
 ---@alias PlyStatusesToUpdate {[1]: SecondaryName, [2]: number}
 
+-- Saves every loaded player, one after another. The list is taken first, a player can join or leave while a query runs
+local function saveAllPlayers()
+    local players = {}
+
+    for plyId in pairs(Cache.statuses) do
+        players[#players + 1] = tonumber(plyId)
+    end
+
+    for i = 1, #players do
+        SavePlayerToDatabase(players[i])
+    end
+end
+
 -- Loop the existing statuses and perform onTick for all available players
 CreateThread(function()
     local interval = Config.Settings.threadInterval
@@ -247,13 +260,9 @@ CreateThread(function()
         -- We save during logout, but to be safe, save every x amount of seconds
         if (os.time() - lastDbSave > interval.databaseSave) then
             lastDbSave = os.time()
-            for plyId in pairs(Cache.statuses) do
-                local _plyId = tonumber(plyId)
 
-                if (_plyId) then
-                    SavePlayerToDatabase(_plyId)
-                end
-            end
+            -- In its own thread, so a database that is slow or never answers does not hold the statuses up
+            CreateThread(saveAllPlayers)
         end
     end
 end)
