@@ -11,6 +11,9 @@ local tickSeconds = 2
 -- Longest a dose can wait, and longest it can build up
 local maxSeconds = 3600
 
+-- Most doses that wait at once, one past this lands now, so the queued_doses column can always hold the queue
+local maxQueued = 100
+
 ---@class QueuedDose
 ---@field names StatusNames
 ---@field total number @ Status points, less what a pump took before they landed
@@ -68,13 +71,13 @@ function QueueDose(plyId, statusNames, amount, options)
 
     if (isSwallowed == nil) then isSwallowed = stomach.swallowed[getDoseName(statusNames)] == true end
 
-    if (delay == 0 and ramp == 0) then
+    local list = queued[plyId] or {}
+
+    if ((delay == 0 and ramp == 0) or #list >= maxQueued) then
         AddToStatus(plyId, statusNames, amount, false, isSwallowed, options.isUse)
 
         return true
     end
-
-    local list = queued[plyId] or {}
 
     queued[plyId] = list
     list[#list + 1] = {
@@ -197,12 +200,13 @@ end
 -- The doses on the way as the queued_doses column holds them, nil when there is nothing to write: never loaded, so the
 -- saved copy is kept, or none now and none saved
 ---@param plyId PlayerId
----@return string | nil
+---@return string | nil encoded
+---@return boolean isEmpty @ The write clears the column, tell ConfirmDelayedDosesCleared once it has gone through
 function EncodeDelayedDoses(plyId)
     local list = queued[plyId]
-    if (not list or (#list == 0 and not isStored[plyId])) then return nil end
+    if (not list or (#list == 0 and not isStored[plyId])) then return nil, false end
 
-    isStored[plyId] = #list > 0
+    if (#list > 0) then isStored[plyId] = true end
 
     local now = os.time()
     local saved = {}
@@ -213,7 +217,13 @@ function EncodeDelayedDoses(plyId)
         saved[i] = {names = dose.names, total = dose.total, given = dose.given, offset = dose.startsAt - now, ramp = dose.ramp, swallowed = dose.swallowed, isUse = dose.isUse}
     end
 
-    return json.encode(saved)
+    return json.encode(saved), #saved == 0
+end
+
+-- The column is cleared, nothing is left to write unless a dose was queued meanwhile
+---@param plyId PlayerId
+function ConfirmDelayedDosesCleared(plyId)
+    if (queued[plyId] and #queued[plyId] == 0) then isStored[plyId] = nil end
 end
 
 ---@param plyId PlayerId

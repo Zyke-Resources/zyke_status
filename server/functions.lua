@@ -393,6 +393,8 @@ end
 
 exports("AutoToStatus", AutoToStatus)
 
+-- Writes the statuses, the body record and the doses on the way in one query, so a failure can never leave a dose both
+-- landed and still waiting
 ---@param plyId PlayerId
 function SavePlayerToDatabase(plyId)
     local statuses = Cache.statuses[plyId]
@@ -401,22 +403,43 @@ function SavePlayerToDatabase(plyId)
     local plyIdentifier = Z.getIdentifier(plyId)
     if (not plyIdentifier) then return end
 
-    local encodedStatuses = json.encode(statuses)
-    local encodedDirectEffects = json.encode(Cache.directEffects[plyId])
+    local columns = {"data", "direct_effects"}
+    local values = {json.encode(statuses), json.encode(Cache.directEffects[plyId])}
     local encodedDoseLog = EncodeDoseLog(plyId)
-    local encodedQueuedDoses = EncodeDelayedDoses(plyId)
-
-    Z.debug("Saving status for", plyIdentifier, "to database.")
+    local encodedQueuedDoses, isQueueEmpty = EncodeDelayedDoses(plyId)
 
     if (encodedDoseLog) then
-        MySQL.query.await("INSERT INTO zyke_status (identifier, data, direct_effects, dose_log) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE data = ?, direct_effects = ?, dose_log = ?", {plyIdentifier, encodedStatuses, encodedDirectEffects, encodedDoseLog, encodedStatuses, encodedDirectEffects, encodedDoseLog})
-    else
-        MySQL.query.await("INSERT INTO zyke_status (identifier, data, direct_effects) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE data = ?, direct_effects = ?", {plyIdentifier, encodedStatuses, encodedDirectEffects, encodedStatuses, encodedDirectEffects})
+        columns[#columns + 1] = "dose_log"
+        values[#values + 1] = encodedDoseLog
     end
 
     if (encodedQueuedDoses) then
-        MySQL.query.await("UPDATE zyke_status SET queued_doses = ? WHERE identifier = ?", {encodedQueuedDoses, plyIdentifier})
+        columns[#columns + 1] = "queued_doses"
+        values[#values + 1] = encodedQueuedDoses
     end
+
+    local updates, params = {}, {plyIdentifier}
+
+    for i = 1, #columns do
+        updates[i] = columns[i] .. " = ?"
+        params[i + 1] = values[i]
+        params[#columns + i + 1] = values[i]
+    end
+
+    local query = ("INSERT INTO zyke_status (identifier, %s) VALUES (?%s) ON DUPLICATE KEY UPDATE %s"):format(table.concat(columns, ", "), (", ?"):rep(#columns), table.concat(updates, ", "))
+
+    Z.debug("Saving status for", plyIdentifier, "to database.")
+
+    -- A refused query throws, and the logout that waits on this still has to clear the character
+    local isSaved, reason = pcall(MySQL.query.await, query, params)
+
+    if (not isSaved) then
+        print(("^1[%s] Saving the status of %s failed: %s^7"):format(ResName, plyIdentifier, tostring(reason)))
+
+        return
+    end
+
+    if (isQueueEmpty) then ConfirmDelayedDosesCleared(plyId) end
 end
 
 -- Runs onReset for all statuses the player has registered
