@@ -44,6 +44,7 @@ local function initializePlayer(plyId)
 
     -- Before the statuses exist, so no add can pass before the record is there to log it
     LoadDoseLog(plyId)
+    LoadDelayedDoses(plyId)
     ensureBaseStatusValues(plyId)
     fetchStatusFromDatabase(plyId)
     EnsureDirectEffectsFromDatabase(plyId)
@@ -110,6 +111,7 @@ AddEventHandler("zyke_lib:OnCharacterLogout", function(plyId)
     Cache.statuses[plyId] = nil
     Cache.directEffects[plyId] = nil
     Cache.doseLogs[plyId] = nil
+    UnloadDelayedDoses(plyId)
 end)
 
 Wait(1000)

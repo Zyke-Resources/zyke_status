@@ -64,6 +64,17 @@ local contents = exports.zyke_status:GetStomachContents(plyId)
 
 A swallowed dose is saved with two more keys, `swallowed` (the points taken by mouth) and `keep` (the share of the stomach's part a pump left). Two doses of one name within the 60 seconds only add together when both were swallowed or both were not.
 
+### Doses that land later
+
+A resource that delays a high, such as a pill's onset or an edible building up, hands the dose over once instead of waiting itself:
+
+```lua
+-- Nothing for 90 seconds, then it builds up over 120 more
+exports.zyke_status:QueueDose(plyId, {"high", "thc"}, 30.0, {delay = 90, ramp = 120, swallowed = true})
+```
+
+`zyke_status` then adds it in small parts as they come due, each through `AddToStatus`, so the status, the record and the tests only ever see what has landed. Until then a swallowed one is in the stomach: `GetStomachContents` counts it, and a pump or the charcoal takes its share before it lands. The queue is saved with the character (column `queued_doses`, added on start), and the wait stands still while they are offline. `delay` and `ramp` are at most an hour. A server that runs resources made for an older `zyke_status` can check `GetResourceMetadata("zyke_status", "zyke_delayed_doses", 0) == "yes"` first; `zyke_drugs_core` does.
+
 ## Size
 
 Each entry is a name, an amount and a time, about 50 bytes when saved. Entries older than the keep time are dropped. A character holds at most 200 entries, about 10 KB, never more than about 15 KB even with long substance names. Past 200 entries the two doses of one substance that are closest in time are merged into one, at their amount-weighted time, so the total amount taken stays the same.

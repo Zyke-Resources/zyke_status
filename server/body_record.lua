@@ -318,7 +318,8 @@ local function getDoseInStomach(dose, now)
     return dose.swallowed * (dose.keep or 1.0) * getUnabsorbedShare(dose.name, now - dose.time)
 end
 
--- Status points still in the stomach, by substance name. A substance with nothing left is not in the list
+-- Status points still in the stomach, by substance name, with swallowed doses that are queued to land. A substance with
+-- nothing left is not in the list
 ---@param plyId PlayerId
 ---@return table<string, number> contents
 function GetStomachContents(plyId)
@@ -332,16 +333,20 @@ function GetStomachContents(plyId)
         if (amount > 0.0) then contents[log[i].name] = (contents[log[i].name] or 0.0) + amount end
     end
 
+    AddQueuedToContents(plyId, contents)
+
     return contents
 end
 
 exports("GetStomachContents", GetStomachContents)
 
 -- Takes a share of what is still in the stomach out of the body, as a pump or charcoal does. It never reached the blood,
--- so it is taken off the doses too and tests find less. What was already absorbed stays
+-- so it is taken off the doses too and tests find less, and the same share of what is queued never lands. What was
+-- already absorbed stays
 ---@param plyId PlayerId
 ---@param share number @ 0.0 to 1.0
----@return table<string, number> taken @ Status points by substance name
+---@return table<string, number> taken @ Status points of doses that had landed, by substance name
+---@return table<string, number> takenQueued @ Status points that had not landed yet, by substance name
 function TakeFromStomach(plyId, share)
     local log = GetDoseLog(plyId)
     local now = os.time()
@@ -360,7 +365,7 @@ function TakeFromStomach(plyId, share)
         end
     end
 
-    return taken
+    return taken, TakeFromQueued(plyId, share)
 end
 
 -- Wipes a character's record, online by server ID or offline by character identifier

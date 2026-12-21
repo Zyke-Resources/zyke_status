@@ -168,11 +168,16 @@ end
 ---@param session PumpSession
 ---@param share number
 local function takeOut(session, share)
-    local taken = TakeFromStomach(session.patient, share)
+    local taken, takenQueued = TakeFromStomach(session.patient, share)
 
+    -- Only what had landed is in the statuses, what was still queued just never gets there
     for name, amount in pairs(taken) do
         RemoveFromStatus(session.patient, getDoseStatus(name), amount)
 
+        session.taken[name] = (session.taken[name] or 0.0) + amount
+    end
+
+    for name, amount in pairs(takenQueued) do
         session.taken[name] = (session.taken[name] or 0.0) + amount
     end
 end

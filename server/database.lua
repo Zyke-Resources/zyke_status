@@ -8,6 +8,7 @@ local queries = {
 			`direct_effects` MEDIUMTEXT NOT NULL DEFAULT "{}",
 			`frozen` BOOLEAN NOT NULL DEFAULT FALSE,
 			`dose_log` TEXT NULL,
+			`queued_doses` TEXT NULL,
 			UNIQUE (`identifier`)
 		);
 	]]
@@ -32,6 +33,7 @@ end
 
 ensureColumn("frozen", "ALTER TABLE `zyke_status` ADD COLUMN `frozen` BOOLEAN NOT NULL DEFAULT FALSE")
 ensureColumn("dose_log", "ALTER TABLE `zyke_status` ADD COLUMN `dose_log` TEXT NULL")
+ensureColumn("queued_doses", "ALTER TABLE `zyke_status` ADD COLUMN `queued_doses` TEXT NULL")
 
 Z.debug("^2Database initialized successfully.^7")
 

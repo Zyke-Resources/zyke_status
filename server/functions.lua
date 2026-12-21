@@ -397,6 +397,7 @@ function SavePlayerToDatabase(plyId)
     local encodedStatuses = json.encode(statuses)
     local encodedDirectEffects = json.encode(Cache.directEffects[plyId])
     local encodedDoseLog = EncodeDoseLog(plyId)
+    local encodedQueuedDoses = EncodeDelayedDoses(plyId)
 
     Z.debug("Saving status for", plyIdentifier, "to database.")
 
@@ -404,6 +405,10 @@ function SavePlayerToDatabase(plyId)
         MySQL.query.await("INSERT INTO zyke_status (identifier, data, direct_effects, dose_log) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE data = ?, direct_effects = ?, dose_log = ?", {plyIdentifier, encodedStatuses, encodedDirectEffects, encodedDoseLog, encodedStatuses, encodedDirectEffects, encodedDoseLog})
     else
         MySQL.query.await("INSERT INTO zyke_status (identifier, data, direct_effects) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE data = ?, direct_effects = ?", {plyIdentifier, encodedStatuses, encodedDirectEffects, encodedStatuses, encodedDirectEffects})
+    end
+
+    if (encodedQueuedDoses) then
+        MySQL.query.await("UPDATE zyke_status SET queued_doses = ? WHERE identifier = ?", {encodedQueuedDoses, plyIdentifier})
     end
 end
 

@@ -38,6 +38,9 @@ zyke_systems {
 -- Shows each player the language they picked, see zyke_lib's README
 zyke_player_language "yes"
 
+-- Other resources look for this before they hand zyke_status a dose that lands later (QueueDose)
+zyke_delayed_doses "yes"
+
 shared_script "@zyke_lib/imports.lua"
 
 loader {
@@ -66,6 +69,7 @@ loader {
 
     "server/functions.lua",
     "server/body_record.lua",
+    "server/delayed_doses.lua",
 
     "server/events.lua",
     "server/freeze_status.lua",
