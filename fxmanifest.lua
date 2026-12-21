@@ -25,6 +25,7 @@ files {
 zyke_systems {
     "death",
     "framework",
+    "inventory",
     "notification",
 }
 
@@ -40,6 +41,7 @@ loader {
     -- Shared files
     "shared/config.lua",
     "shared/treatment.lua",
+    "shared/treatment_props.lua",
     "shared/visuals.lua",
     "shared/drug_effects.lua",
     "shared/functions.lua",
@@ -79,6 +81,9 @@ loader {
     "server/commands/freeze_status.lua",
 
     "server/reaction_sounds.lua",
+
+    "server/treatment/common.lua",
+    "server/treatment/pump.lua",
 
     "server/effect_reader.lua",
     "server/looks.lua",
@@ -123,6 +128,8 @@ loader {
 
     "client/overdose.lua",
     "client/status_effects.lua",
+    "client/treatment/pump_scene.lua",
+    "client/treatment/pump.lua",
 
     "client/small_resources/driving.lua",
     "client/small_resources/shooting.lua",

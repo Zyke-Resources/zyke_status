@@ -116,6 +116,36 @@ The dose list given to `ComputeBodyLevel` must be oldest first, as `GetDoseLog` 
 
 zyke_status does not see characters being deleted. On ESX, esx_multicharacter deletes the character's row in the `zyke_status` table along with the rest of its data, record included. With another character menu that can give a deleted character's identifier to a new character, call `ClearDoseLog` with the identifier when a character is deleted.
 
+# Treatment
+
+EMS treatment for drug use. Everything is set in `shared/treatment.lua`, the state is the server's.
+
+## Stomach pump
+
+A medic flushes out what a patient swallowed and has not absorbed yet: pills, edibles, lean, GHB, alcohol, anything the [body record marks as swallowed](#swallowed-doses). What already reached the blood stays, so the earlier the pump, the more it takes.
+
+1.  The medic, with a job in `stomachPump.jobs` (`ambulance` by default), uses a `stomach_pump_kit` next to the patient. The server picks the nearest player in `reach`. A patient who is awake is asked and can refuse. One who is down or overdosed is not asked.
+2.  The medic walks to the patient's head and kneels. An awake patient goes down on their knees over the bucket.
+3.  **Tube.** Hold the work key to feed the tube down. An awake patient gags now and then: the panel and their face show it a moment ahead, and pushing through a gag slips the tube back. The kit is used up here.
+4.  **Flushes.** Hold the work key to pour the bottle into the funnel, then lower the funnel to the bucket and the stomach runs back out. The tube shows what comes back, and the panel says how murky it was. Each flush takes `flushShare` of what is still in the stomach, so flush until it runs clear. A kit holds `flushes` of them.
+5.  **Charcoal** (optional, `items.charcoal`). Poured down the tube last, it binds `charcoalShare` of what is left and takes `charcoalPoisoning` off a poisoning. No more flushes after it.
+6.  **Tube out**, with the finish key. The same key stops early at any step.
+
+The patient retches into the bucket at every drain, sees a sick screen layer, gets `stress` per step and can pull the tube out with their refuse key. What is taken out is removed from the statuses and from the body record, so a later test finds less.
+
+The funnel and charcoal tub use the models in `shared/treatment_props.lua`: `final` once they stream, GTA stand-ins until then. Items for your inventory are in `extras/items/`.
+
+```lua
+-- Server: start a pump without the item, such as from a hospital menu. needsJob and needsKit default to true
+local started, reason = exports.zyke_status:StartStomachPump(medicId, patientId, {needsKit = false})
+
+exports.zyke_status:IsPumping(plyId) -- medic or patient
+exports.zyke_status:StopStomachPump(plyId) -- by the medic's or the patient's ID
+
+-- What a pump took out, in status points by substance
+AddEventHandler("zyke_status:OnStomachPumped", function(patientId, medicId, taken, flushes, charcoalGiven) end)
+```
+
 # Poisoning & Fumes
 
 Two illness statuses designed for external resources to apply. Neither deals health damage on its own, leaving damage handling to the calling resource so players are never hurt twice.
