@@ -45,6 +45,8 @@ ensure zyke_status
 
 `/heal`, `/status_freeze`, `/stress`, `/rehab` and the Effect Creator commands are only registered when no other resource already has the name, unless `overwrite = true` for them in the config.
 
+A git clone has no `nui/`: run `pnpm install && pnpm build` in `nui_source/` first.
+
 ## Updating from 1.0.0
 
 What changes on a server, also one without any of our drug resources:
