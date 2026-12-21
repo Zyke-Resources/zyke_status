@@ -712,7 +712,10 @@ AddEventHandler("zyke_toxlab:OnReportPrinted", function(report)
 
         if (counts) then
             for j = 1, #(section.rows or {}) do
-                if (section.rows[j].detected) then isPositive = true end
+                local row = section.rows[j]
+
+                -- A screen row says positive, the other rows say detected
+                if (row.detected == true or row.result == "positive") then isPositive = true end
             end
         end
     end
