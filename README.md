@@ -126,11 +126,11 @@ EMS treatment for drug use. Everything is set in `shared/treatment.lua`, the sta
 
 A medic flushes out what a patient swallowed and has not absorbed yet: pills, edibles, lean, GHB, alcohol, anything the [body record marks as swallowed](#swallowed-doses). What already reached the blood stays, so the earlier the pump, the more it takes.
 
-1.  The medic, with a job in `stomachPump.jobs` (`ambulance` by default), uses a `stomach_pump_kit` next to the patient. The server picks the nearest player in `reach`. A patient who is awake is asked and can refuse. One who is down or overdosed is not asked.
+1.  The medic, with a job in `stomachPump.jobs` (`ambulance` by default), uses a `stomach_pump_kit` next to the patient. The server picks the nearest player in `reach`. A patient who is awake is asked and can refuse. One who is down or overdosed is not asked, but can pull the tube out if they come round.
 2.  The medic walks to the patient's head and kneels. An awake patient goes down on their knees over the bucket.
 3.  **Tube.** Hold the work key to feed the tube down. An awake patient gags now and then: the panel and their face show it a moment ahead, and pushing through a gag slips the tube back. The kit is used up here.
 4.  **Flushes.** Hold the work key to pour the bottle into the funnel, then lower the funnel to the bucket and the stomach runs back out. The tube shows what comes back, and the panel says how murky it was. Each flush takes `flushShare` of what is still in the stomach, so flush until it runs clear. A kit holds `flushes` of them.
-5.  **Charcoal** (optional, `items.charcoal`). Poured down the tube last, it binds `charcoalShare` of what is left and takes `charcoalPoisoning` off a poisoning. No more flushes after it.
+5.  **Charcoal** (optional, `items.charcoal`). Poured down the tube last, it binds `charcoalShare` of what is left and takes `charcoalPoisoning` off a poisoning. The item is used up once it has been poured. No more flushes after it.
 6.  **Tube out**, with the finish key. The same key stops early at any step.
 
 The patient retches into the bucket at every drain, sees a sick screen layer, gets `stress` per step and can pull the tube out with their refuse key. What is taken out is removed from the statuses and from the body record, so a later test finds less.

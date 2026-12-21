@@ -8,8 +8,7 @@
 ---@field id string
 ---@field medic integer
 ---@field patient integer
----@field patientIdentifier string
----@field awake boolean @ Asked first, gags while the tube goes down and can pull away
+---@field awake boolean @ Gags while the tube goes down and can pull away, false while they are down or overdosed
 ---@field kitSlot? integer
 ---@field needsKit boolean
 ---@field step PumpStep
@@ -242,6 +241,24 @@ local function getStopReason(medicId, patientId, range)
     return nil
 end
 
+---@param plyId integer
+---@return boolean isAwake
+local function isAwake(plyId)
+    return not Z.isPlayerDead(plyId) and not IsOverdosed(plyId)
+end
+
+-- A patient who goes down stops gagging, and one who comes round can pull the tube out
+---@param session PumpSession
+local function updateAwake(session)
+    local awake = isAwake(session.patient)
+    if (awake == session.awake) then return end
+
+    session.awake = awake
+    session.gagAt, session.gagHitAt = nil, nil
+
+    publish(session)
+end
+
 -- The work key went down or up during a held step
 ---@param session PumpSession
 ---@param isDown boolean
@@ -267,6 +284,24 @@ local function onWork(session, isDown)
     publish(session)
 end
 
+---@param session PumpSession
+---@return integer? slot @ The first charcoal the medic carries
+local function findCharcoal(session)
+    if (not settings.items.charcoal) then return nil end
+
+    local item = Z.getPlayerItems(session.medic, settings.items.charcoal, {firstOnly = true})
+
+    return item and item.slot or nil
+end
+
+---@param session PumpSession
+---@return boolean used
+local function useCharcoal(session)
+    local slot = findCharcoal(session)
+
+    return slot ~= nil and Z.removeFromSlot(session.medic, settings.items.charcoal, 1, slot)
+end
+
 -- A held step is done
 ---@param session PumpSession
 local function finishHold(session)
@@ -283,6 +318,14 @@ local function finishHold(session)
         session.step = "full"
     elseif (step == "charcoal") then
         session.step = "choose"
+
+        -- Taken only once it has gone down, a pump cut short leaves it in the medic's pockets
+        if (not useCharcoal(session)) then
+            publish(session)
+
+            return Z.notify(session.medic, "pumpNoCharcoal")
+        end
+
         session.charcoalGiven = true
 
         takeOut(session, settings.charcoalShare)
@@ -304,16 +347,6 @@ local function finishDrain(session)
     publish(session)
 
     TriggerClientEvent("zyke_status:PumpReturn", session.medic, session.id, session.tint)
-end
-
----@param session PumpSession
----@return integer? slot @ The first charcoal the medic carries
-local function findCharcoal(session)
-    if (not settings.items.charcoal) then return nil end
-
-    local item = Z.getPlayerItems(session.medic, settings.items.charcoal, {firstOnly = true})
-
-    return item and item.slot or nil
 end
 
 -- A press of one of the medic's keys outside the held steps
@@ -363,9 +396,7 @@ local function onPress(session, key)
 
     if (key == "charcoal") then
         if (session.charcoalGiven) then return end
-
-        local slot = findCharcoal(session)
-        if (not slot or not Z.removeFromSlot(session.medic, settings.items.charcoal, 1, slot)) then return Z.notify(session.medic, "pumpNoCharcoal") end
+        if (not findCharcoal(session)) then return Z.notify(session.medic, "pumpNoCharcoal") end
 
         session.step = "charcoal"
         session.funnel = "hand"
@@ -429,6 +460,8 @@ local function monitor(session)
         if (beat % checkEvery == 0) then
             local reason = getStopReason(session.medic, session.patient, settings.reach + reachSlack)
             if (reason) then return endSession(session, reason) end
+
+            updateAwake(session)
         end
 
         local step = session.step
@@ -463,20 +496,18 @@ local function askPatient(session)
     return "accept"
 end
 
--- Uses the kit up from the slot it was used from, or the first one when the session started without the item
+-- Uses the kit up from the slot it was used from, or the first one when it is no longer there or the session started
+-- without the item
 ---@param session PumpSession
 ---@return boolean used
 local function useKit(session)
     if (not session.needsKit or not settings.items.kit) then return true end
 
-    local slot = session.kitSlot
-    if (not slot) then
-        local item = Z.getPlayerItems(session.medic, settings.items.kit, {firstOnly = true})
+    if (session.kitSlot and Z.removeFromSlot(session.medic, settings.items.kit, 1, session.kitSlot)) then return true end
 
-        slot = item and item.slot or nil
-    end
+    local item = Z.getPlayerItems(session.medic, settings.items.kit, {firstOnly = true})
 
-    return slot ~= nil and Z.removeFromSlot(session.medic, settings.items.kit, 1, slot)
+    return item ~= nil and Z.removeFromSlot(session.medic, settings.items.kit, 1, item.slot)
 end
 
 ---@param session PumpSession
@@ -535,21 +566,23 @@ end
 ---@return boolean started
 ---@return string? reason @ A locale key when it did not start
 function StartStomachPump(medicId, patientId, options)
-    options = options or {}
+    local medic, patient = math.tointeger(tonumber(medicId)), math.tointeger(tonumber(patientId))
+    if (not medic or not patient) then return false, "pumpNoPatient" end
+
+    if (type(options) ~= "table") then options = {} end
 
     local needsJob, needsKit = options.needsJob ~= false, options.needsKit ~= false
-    local refusal = getStartRefusal(medicId, patientId, needsJob, needsKit)
+    local refusal = getStartRefusal(medic, patient, needsJob, needsKit)
     if (refusal) then return false, refusal end
 
     sessionCounter += 1
 
     ---@type PumpSession
     local session = {
-        id = ("%d:%d"):format(medicId, sessionCounter),
-        medic = medicId,
-        patient = patientId,
-        patientIdentifier = Z.getIdentifier(patientId) or "",
-        awake = not Z.isPlayerDead(patientId) and not IsOverdosed(patientId),
+        id = ("%d:%d"):format(medic, sessionCounter),
+        medic = medic,
+        patient = patient,
+        awake = isAwake(patient),
         kitSlot = options.kitSlot,
         needsKit = needsKit,
         step = "request",
@@ -564,10 +597,10 @@ function StartStomachPump(medicId, patientId, options)
         taken = {},
     }
 
-    sessions[medicId] = session
-    patients[patientId] = medicId
+    sessions[medic] = session
+    patients[patient] = medic
 
-    if (session.awake) then Z.notify(medicId, "pumpAsking") end
+    if (session.awake) then Z.notify(medic, "pumpAsking") end
 
     CreateThread(function()
         runSession(session)
@@ -582,6 +615,8 @@ exports("StartStomachPump", StartStomachPump)
 ---@param plyId integer
 ---@return boolean stopped
 function StopStomachPump(plyId)
+    plyId = tonumber(plyId) or -1
+
     local session = sessions[plyId] or sessions[patients[plyId] or -1]
     if (not session) then return false end
 
@@ -663,9 +698,20 @@ CreateThread(function()
     Z.registerUsableItem(settings.items.kit, useKitItem)
 end)
 
+-- The medic or the patient leaves the server or the character
+---@param plyId integer
+local function endForLeaver(plyId)
+    local session = sessions[plyId] or sessions[patients[plyId] or -1]
+    if (session) then endSession(session, plyId == session.medic and "interrupted" or "gone") end
+end
+
 AddEventHandler("playerDropped", function()
-    local session = sessions[source] or sessions[patients[source] or -1]
-    if (session) then endSession(session, source == session.medic and "interrupted" or "gone") end
+    endForLeaver(source)
+end)
+
+---@param plyId integer
+AddEventHandler("zyke_lib:OnCharacterLogout", function(plyId)
+    endForLeaver(plyId)
 end)
 
 ---@param resourceName string

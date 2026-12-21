@@ -26,6 +26,9 @@ local lastTint = 0.0
 -- The patient's side
 ---@type PumpBag?
 local patientBag = nil
+-- The server ID of the medic pumping this player
+---@type integer?
+local patientMedic = nil
 local isPosed = false
 
 ---@param anim PumpClip
@@ -195,6 +198,17 @@ local function holdPatientPose()
     isPosed = true
 end
 
+-- Only our own clip is stopped, a death or ragdoll of another script stays
+local function releasePose()
+    if (not isPosed) then return end
+
+    isPosed = false
+
+    local pose = clips.patientKneel
+
+    StopAnimTask(PlayerPedId(), pose.dict, pose.clip, 4.0)
+end
+
 local retchUntil = 0
 
 -- The patient's own key while the tube is in: pulling it out ends the pump
@@ -231,6 +245,12 @@ local function runPatient()
                 for i = 1, #patientControls do
                     DisableControlAction(0, patientControls[i], true)
                 end
+            elseif (isPanelShown) then
+                -- Went down with the tube in
+                isPanelShown = false
+
+                Z.keybinds.hide(patientItems)
+                releasePose()
             end
 
             Wait(0)
@@ -240,11 +260,7 @@ local function runPatient()
 
         if (isPanelShown) then Z.keybinds.hide(patientItems) end
 
-        if (isPosed) then
-            isPosed = false
-
-            ClearPedTasks(PlayerPedId())
-        end
+        releasePose()
     end)
 end
 
@@ -297,7 +313,7 @@ function OnPumpBag(medic, bag, previous)
 
     local isNew = not patientBag
 
-    patientBag = bag
+    patientBag, patientMedic = bag, medic
 
     if (isNew) then runPatient() end
     if (bag.awake and previous and bag.gag ~= previous.gag) then playGag() end
@@ -401,19 +417,35 @@ RegisterNetEvent("zyke_status:PumpEnded", function(sessionId)
     if (patientBag and patientBag.id == sessionId) then patientBag = nil end
 end)
 
--- The medic's own bag went away, the session is over on this client
+-- A medic who is down keeps the death script's pose
+local function standUp()
+    if (not Z.isPlayerDead()) then ClearPedTasks(PlayerPedId()) end
+end
+
+-- The medic's bag went away, the session is over on this client, for the medic and for the patient
 ---@param bagName string
 ---@param value? PumpBag
 AddStateBagChangeHandler("zyke_status:pump", nil, function(bagName, _, value)
     if (value) then return end
 
     local medic = tonumber(bagName:match("^player:(%d+)$"))
+
+    if (medic == patientMedic) then patientBag = nil end
     if (medic ~= GetPlayerServerId(PlayerId()) or not medicBag) then return end
 
     medicBag, medicKnelt, workDown = nil, false, false
     lastTint, lastAct, lastGag = 0.0, 0, 0
 
-    ClearPedTasks(PlayerPedId())
+    standUp()
+end)
+
+---@param resourceName string
+AddEventHandler("onResourceStop", function(resourceName)
+    if (resourceName ~= ResName) then return end
+
+    releasePose()
+
+    if (medicKnelt) then standUp() end
 end)
 
 Z.registerKey("zyke_status_pump_work", keys.work, T("keymap:pumpWork"), function() sendKey("work", true) end, function() if (workDown) then sendKey("work", false) end end)
