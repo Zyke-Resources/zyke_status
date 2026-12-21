@@ -9,6 +9,7 @@
 ---@class RehabRelapse
 ---@field name string @ The substance, as the body record names it
 ---@field time integer @ os.time() of the last dose of it, doses close together count as one
+---@field first? integer @ os.time() of the first of those doses, a sample taken after it can find them
 ---@field found? RehabTestKind @ The test that found it, the doctor sees only found ones
 
 ---@class RehabTest
@@ -284,7 +285,7 @@ local function recordTest(course, kind, takenAt, positive)
     for i = 1, #course.relapses do
         local relapse = course.relapses[i]
 
-        if (positive and not relapse.found and relapse.time >= from and relapse.time <= takenAt) then
+        if (positive and not relapse.found and relapse.time >= from and (relapse.first or relapse.time) <= takenAt) then
             relapse.found = kind
             found += 1
         end
@@ -324,19 +325,25 @@ function NoteRehabDose(plyId, statusNames)
     if (not name) then return end
 
     local now = os.time()
-    local last = course.relapses[#course.relapses]
 
     course.lastDose = now
+    dirty[course.identifier] = true
 
-    if (last and last.name == name and not last.found and now - last.time < mergeSeconds) then
-        last.time = now
-    else
-        course.relapses[#course.relapses + 1] = {name = name, time = now}
+    -- Not only the last one, a cut product doses two substances in turns
+    for i = #course.relapses, 1, -1 do
+        local relapse = course.relapses[i]
 
-        if (#course.relapses > maxRelapses) then table.remove(course.relapses, 1) end
+        if (relapse.name == name and not relapse.found and now - relapse.time < mergeSeconds) then
+            relapse.first = relapse.first or relapse.time
+            relapse.time = now
+
+            return
+        end
     end
 
-    dirty[course.identifier] = true
+    course.relapses[#course.relapses + 1] = {name = name, time = now}
+
+    if (#course.relapses > maxRelapses) then table.remove(course.relapses, 1) end
 end
 
 -- One beat of an online patient's course: the time at the place, the care running out, the course ending
@@ -344,8 +351,6 @@ end
 ---@param course RehabCourse
 ---@param now integer
 local function updateCourse(plyId, course, now)
-    if (now - course.enrolledAt >= expireSeconds) then return endCourse(course, "expired") end
-
     if (course.mode == "stay") then
         local place = getPlaceOf(plyId)
         local isInside = place ~= nil and place.id == course.place
@@ -390,6 +395,11 @@ local function monitor()
             local course = courses[identifier]
 
             if (course) then updateCourse(plyId, course, now) end
+        end
+
+        -- A course runs out while its patient is away too, so the doctor's list stays true
+        for _, course in pairs(courses) do
+            if (now - course.enrolledAt >= expireSeconds) then endCourse(course, "expired") end
         end
 
         beat += 1
@@ -756,7 +766,7 @@ exports("EnrolRehab", function(plyId, mode, options)
     if (not online[plyId]) then return false, "noPlayer" end
     if (getCourse(plyId)) then return false, "enrolled" end
 
-    options = options or {}
+    if (type(options) ~= "table") then options = {} end
 
     local place = options.place and placesById[options.place] or settings.places[1]
     if (not place) then return false, "badPlace" end
@@ -804,7 +814,7 @@ exports("RecordRehabTest", function(target, kind, positive, takenAt)
     local course = findCourse(target)
     if (not course or not settings.revealHours[kind]) then return 0 end
 
-    return recordTest(course, kind, takenAt or os.time(), positive == true)
+    return recordTest(course, kind, tonumber(takenAt) or os.time(), positive == true)
 end)
 
 -- A copy of a course with everything in it, found and hidden use alike, by player or character identifier
