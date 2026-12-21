@@ -427,9 +427,17 @@ local function monitor()
             if (course) then updateCourse(plyId, course, now) end
         end
 
-        -- A course runs out while its patient is away too, so the doctor's list stays true
+        -- A course runs out while its patient is away too, so the doctor's list stays true. Collected first: ending one
+        -- runs other scripts' handlers, and a course they add would break the walk
+        local expired = {}
+
         for _, course in pairs(courses) do
-            if (now - course.enrolledAt >= expireSeconds) then endCourse(course, "expired") end
+            if (now - course.enrolledAt >= expireSeconds) then expired[#expired + 1] = course end
+        end
+
+        for i = 1, #expired do
+            -- A handler may have discharged it meanwhile
+            if (courses[expired[i].identifier] == expired[i]) then endCourse(expired[i], "expired") end
         end
 
         beat += 1
