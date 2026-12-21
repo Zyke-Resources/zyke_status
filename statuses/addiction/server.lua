@@ -56,12 +56,20 @@ return {
                 if (not entry) then goto nextStatus end
 
                 if (pastThreshold(entry, settings)) then
-                    local amount = GetDrainPerSecond(settings.value.drain) * multiplier
+                    local care = GetRehabCare(plyId)
+                    local amount = GetDrainPerSecond(settings.value.drain) * multiplier * (care and care.drainScale or 1.0)
 
-                    if (amount > 0.0 and entry.value > 0.0) then
-                        entry.value = ClampStatusValue(entry.value - amount)
+                    -- Rehab eases the withdrawal down to its floor, a value already lower stays where it is
+                    local floor = care and math.min(care.floor, entry.value) or 0.0
+
+                    if (amount > 0.0 and entry.value > floor) then
+                        entry.value = ClampStatusValue(math.max(floor, entry.value - amount))
 
                         SyncPlayerStatus(plyId, primary)
+                    end
+
+                    if (care and care.addictionPerSecond > 0.0) then
+                        RemoveFromStatus(plyId, {primary, secondary}, care.addictionPerSecond * multiplier, true, true)
                     end
                 else
                     -- Also runs at 0 drain, so entries left over from an older version get their satisfaction restored

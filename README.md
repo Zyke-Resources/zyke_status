@@ -146,6 +146,57 @@ exports.zyke_status:StopStomachPump(plyId) -- by the medic's or the patient's ID
 AddEventHandler("zyke_status:OnStomachPumped", function(patientId, medicId, taken, flushes, charcoalGiven) end)
 ```
 
+## Rehab
+
+A doctor enrols a patient in a course at a rehab place. While the care works, the withdrawal is eased but still comes,
+and an addiction (`statuses/addiction/config.lua`) falls while the patient stays clean. There is nothing to earn and nothing to repeat: a
+course is time spent, and check-ins can not come closer together than the config allows.
+
+- **Stay.** The patient stays at the place for `courses.stay.hours` of played time. The care works only while they are
+  inside its radius, and leaving pauses the stay.
+- **Check-ins.** The patient checks in with a doctor `courses.visits.visits` times, at least `gapHours` apart. Each
+  check-in, the enrolment included, gives `careHours` of care wherever the patient is.
+
+While the care works, satisfaction drains at `withdrawalDrain` of its speed and stops at `withdrawalFloor`, so the
+first withdrawal stages still come and the worst does not. Every addiction past its threshold loses `addictionDrain`
+points per hour of care, until it drops below the threshold and drains away by itself. A dose during the course (any
+`high`, and `drunk` with `countAlcohol`) pauses that fall for `relapsePauseHours`. A course that is not finished after
+`maxDays` runs out. Courses are kept per character in the `zyke_status_rehab` table and outlast restarts.
+
+Doctors (`rehab.jobs`) open the menu with `/rehab` inside a place in `rehab.places`, or at its `desk` point: enrol a
+patient standing with them (who is asked first), see every patient's progress, check one in, discharge one. A patient
+who runs `/rehab` sees their own course.
+
+**Relapses.** The doctor does not see a dose when it happens. A drug test of the patient finds the doses of the course
+taken in the test's window before the sample (`revealHours`, divided by the body record's `timeScale` like the tests):
+
+- With zyke_toxlab, every printed urine or blood report and every dip card read on an enrolled patient counts. Nothing
+  has to be set up: zyke_status listens to `zyke_toxlab:OnReportPrinted` and `zyke_toxlab:OnInstantRead`. A positive
+  test from a sample taken before the enrolment is left out.
+- Without zyke_toxlab, the menu has a body check, which reads the body record.
+
+The doctor who enrolled the patient is told when a test finds something, and the menu lists the tests and what they
+found. Another lab script reports its tests with `RecordRehabTest`.
+
+```lua
+-- Server
+exports.zyke_status:EnrolRehab(plyId, "visits", {place = "pillbox", doctorId = doctorId}) -- without asking, the script asked
+exports.zyke_status:DischargeRehab(plyIdOrIdentifier)
+exports.zyke_status:CheckInRehab(plyId) -- the gap between check-ins still holds
+exports.zyke_status:RecordRehabTest(plyIdOrIdentifier, "urine", isPositive, takenAt) -- "urine", "blood", "card" or "record"
+local course, careActive = exports.zyke_status:GetRehab(plyIdOrIdentifier) -- found and hidden doses alike
+exports.zyke_status:IsInRehab(plyIdOrIdentifier)
+
+AddEventHandler("zyke_status:OnRehabEnrolled", function(identifier, plyId, course) end)
+AddEventHandler("zyke_status:OnRehabDischarged", function(identifier, reason, course) end) -- "completed", "expired" or "discharged"
+AddEventHandler("zyke_status:OnRehabUseFound", function(identifier, testKind, found, course) end)
+```
+
+Only addictions in the `addiction` status are treated. A resource whose drugs should lead to an addiction adds to it,
+such as `exports.zyke_status:AddToStatus(plyId, {"addiction", "cocaine"}, 2.0)` with each use.
+
+The patient answers the stomach pump and rehab with `consentKeys`.
+
 # Poisoning & Fumes
 
 Two illness statuses designed for external resources to apply. Neither deals health damage on its own, leaving damage handling to the calling resource so players are never hurt twice.

@@ -351,6 +351,7 @@ function AddToStatus(plyId, statusNames, amount, skipEnsuring, isSwallowed)
 
     if (hasAdded) then
         RecordDose(plyId, statusNames, amount, isSwallowed)
+        NoteRehabDose(plyId, statusNames)
         OnStatusDosed(plyId, statusNames, prevValue)
         SyncPlayerStatus(plyId, statusNames[1])
     end

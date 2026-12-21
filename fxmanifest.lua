@@ -25,8 +25,10 @@ files {
 zyke_systems {
     "death",
     "framework",
+    "interaction",
     "inventory",
     "notification",
+    "target",
 }
 
 -- Shows each player the language they picked, see zyke_lib's README
@@ -84,6 +86,7 @@ loader {
 
     "server/treatment/common.lua",
     "server/treatment/pump.lua",
+    "server/treatment/rehab.lua",
 
     "server/effect_reader.lua",
     "server/looks.lua",
@@ -129,7 +132,9 @@ loader {
     "client/overdose.lua",
     "client/status_effects.lua",
     "client/treatment/pump_scene.lua",
+    "client/treatment/consent.lua",
     "client/treatment/pump.lua",
+    "client/treatment/rehab.lua",
 
     "client/small_resources/driving.lua",
     "client/small_resources/shooting.lua",

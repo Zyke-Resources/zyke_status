@@ -27,8 +27,6 @@ local lastTint = 0.0
 ---@type PumpBag?
 local patientBag = nil
 local isPosed = false
----@type {id: string, answer?: string}?
-local consent = nil
 
 ---@param anim PumpClip
 local function loadClip(anim)
@@ -200,7 +198,7 @@ end
 local retchUntil = 0
 
 -- The patient's own key while the tube is in: pulling it out ends the pump
-local patientItems = {{label = "", command = "+zyke_status_pump_refuse"}}
+local patientItems = {{label = "", command = "+zyke_status_treat_refuse"}}
 
 local function runPatient()
     local isPanelShown = false
@@ -355,48 +353,15 @@ end
 ---@param medicName string
 ---@return "accept" | "refused" | "timeout" answer
 Z.callback.register("zyke_status:AskPump", function(sessionId, medicName)
-    local asked = {id = sessionId}
-    local endsAt = GetGameTimer() + settings.requestTimeout * 1000
-    local items = {
-        {label = T("pump:key:accept"), command = "+zyke_status_pump_accept"},
-        {label = T("pump:key:refuse"), command = "+zyke_status_pump_refuse"},
-    }
-    local shownSeconds
+    local answer = AskTreatmentConsent(sessionId, T("pump:askTitle"), T("pump:askBody", {medicName}), settings.requestTimeout)
 
-    consent = asked
-
-    while (consent == asked and not asked.answer and GetGameTimer() < endsAt) do
-        local seconds = math.ceil((endsAt - GetGameTimer()) / 1000)
-
-        if (seconds ~= shownSeconds) then
-            shownSeconds = seconds
-
-            Z.keybinds.show(items, {title = T("pump:askTitle"), detail = T("pump:secondsLeft", {seconds}), hint = T("pump:askBody", {medicName})})
-        end
-
-        Wait(100)
-    end
-
-    if (consent == asked) then
-        consent = nil
-
-        Z.keybinds.hide(items)
-    end
-
-    return asked.answer == "accept" and "accept" or asked.answer == "refused" and "refused" or "timeout"
+    return answer == "cancelled" and "timeout" or answer
 end)
 
----@param answer "accept" | "refused"
-local function answerConsent(answer)
-    if (consent and not consent.answer) then
-        consent.answer = answer
-
-        return
-    end
-
-    -- During the pump the refuse key pulls the tube out and away
-    if (answer == "refused" and patientBag and patientBag.awake) then TriggerServerEvent("zyke_status:PumpPullAway", patientBag.id) end
-end
+-- During the pump the refuse key pulls the tube out and away
+AddRefuseKeyFallback(function()
+    if (patientBag and patientBag.awake) then TriggerServerEvent("zyke_status:PumpPullAway", patientBag.id) end
+end)
 
 -- The medic lowered the funnel and the stomach ran out: the panel says what came up
 ---@param sessionId string
@@ -431,7 +396,8 @@ end)
 -- The session ended, on the patient's client
 ---@param sessionId string
 RegisterNetEvent("zyke_status:PumpEnded", function(sessionId)
-    if (consent and consent.id == sessionId and not consent.answer) then consent.answer = "cancelled" end
+    CancelTreatmentConsent(sessionId)
+
     if (patientBag and patientBag.id == sessionId) then patientBag = nil end
 end)
 
@@ -454,5 +420,3 @@ Z.registerKey("zyke_status_pump_work", keys.work, T("keymap:pumpWork"), function
 Z.registerKey("zyke_status_pump_drain", keys.drain, T("keymap:pumpDrain"), function() sendKey("drain", true) end)
 Z.registerKey("zyke_status_pump_charcoal", keys.charcoal, T("keymap:pumpCharcoal"), function() sendKey("charcoal", true) end)
 Z.registerKey("zyke_status_pump_finish", keys.finish, T("keymap:pumpFinish"), function() sendKey("finish", true) end)
-Z.registerKey("zyke_status_pump_accept", keys.accept, T("keymap:pumpAccept"), function() answerConsent("accept") end)
-Z.registerKey("zyke_status_pump_refuse", keys.refuse, T("keymap:pumpRefuse"), function() answerConsent("refused") end)

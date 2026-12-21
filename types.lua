@@ -93,3 +93,10 @@
 ---@alias StatusNames {[1]: PrimaryName, [2]?: SecondaryName} @Defaults 2nd idx to primary if nil
 ---@alias OsTime integer
 ---@alias OsClock number
+
+---@class RehabPlace
+---@field id string
+---@field label string
+---@field coords vector3
+---@field radius number
+---@field desk vector3 | false @ A point there opens the rehab menu

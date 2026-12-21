@@ -27,6 +27,11 @@ Config.Treatment = {
             psilocybin = 30,
         },
     },
+    -- The keys a patient answers a treatment with: the stomach pump, rehab
+    consentKeys = {
+        accept = "Y",
+        refuse = "U",
+    },
     -- A medic flushes a patient's stomach through a tube: tube down, flushes until the return runs clear, charcoal last
     stomachPump = {
         enabled = true,
@@ -67,8 +72,62 @@ Config.Treatment = {
             drain = "G",
             charcoal = "H",
             finish = "X",
-            accept = "Y",
-            refuse = "U",
         },
+    },
+    -- A doctor enrols a patient for a stay at a rehab place or a course of check-ins. While the care runs the withdrawal
+    -- is eased but still comes, and an addiction falls while the patient stays clean. Using again pauses the fall, and the
+    -- treating doctor finds out through a drug test. Read the README, Rehab
+    rehab = {
+        enabled = true,
+        -- Jobs that may enrol, check in, test and discharge patients, by job name, or {name = "ambulance", minGrade = 1}
+        jobs = {"ambulance"},
+        -- Where courses are run. Enrolling, check-ins and body checks happen inside one, and a stay is spent there. A desk
+        -- adds a point that opens the rehab menu, the command opens it anywhere inside
+        places = {
+            {id = "pillbox", label = "Pillbox Hill Medical Center", coords = vector3(307.17, -590.81, 43.28), radius = 40.0, desk = false},
+        },
+        command = {
+            command = {"rehab"}, -- Doctors manage their patients with it, a patient sees their own course
+            overwrite = false, -- By default, we only register the command if nothing else does
+        },
+        -- Metres from the doctor to the patient for enrolling, check-ins and body checks
+        reach = 3.0,
+        -- Seconds the patient has to answer
+        requestTimeout = 30,
+        courses = {
+            -- The patient stays at the place for these real hours, played time only. The care runs while they are inside
+            stay = {
+                hours = 2.0,
+                -- Addiction points taken off per real hour of care while clean
+                addictionDrain = 20.0,
+                -- The withdrawal drains at this share of its speed, and stops at the floor instead of going lower
+                withdrawalDrain = 0.35,
+                withdrawalFloor = 25.0,
+            },
+            -- The patient checks in with a doctor this many times, at least gapHours apart. Each check-in gives care for
+            -- careHours wherever the patient is, played time only
+            visits = {
+                visits = 4,
+                gapHours = 12.0,
+                careHours = 12.0,
+                addictionDrain = 6.0,
+                withdrawalDrain = 0.6,
+                withdrawalFloor = 18.0,
+            },
+        },
+        -- Real days after enrolling a course that was not finished runs out
+        maxDays = 14,
+        -- Real hours after a dose the addiction stops falling. The withdrawal is still eased
+        relapsePauseHours = 6.0,
+        -- Hours back from a sample that a test finds a dose taken during the course, divided by the body record's
+        -- timeScale like the tests. A record check is the body check a doctor runs when zyke_toxlab is not running
+        revealHours = {
+            urine = 72.0,
+            blood = 24.0,
+            card = 72.0,
+            record = 72.0,
+        },
+        -- Whether drinking counts as using again
+        countAlcohol = false,
     },
 }
