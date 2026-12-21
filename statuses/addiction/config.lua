@@ -140,3 +140,31 @@ Config.Status.addiction = {
         },
     },
 }
+
+-- What using a drug adds to its addiction. points is what one normal dose adds, 0 never addicts, and dose is the high
+-- that counts as one normal dose: a weaker dose adds less, a stronger one more. A drug not listed here adds nothing by
+-- itself, and neither does a resource that adds the addiction of its drug itself, such as zyke_consumables' cocaine
+Config.AddictionUse = {
+    enabled = true,
+    -- Doses of one drug within this many seconds are one sitting, which counts at most mostUses normal doses
+    sittingSeconds = 180,
+    mostUses = 2.0,
+    drugs = {
+        thc = {points = 4.0, dose = 20.0},
+        cocaine = {points = 4.0, dose = 20.0},
+        meth = {points = 8.0, dose = 40.0}, -- dose is a loaded glass pipe
+        crack = {points = 8.0, dose = 40.0},
+        opioid = {points = 8.0, dose = 20.0},
+        fentanyl = {points = 8.0, dose = 20.0},
+        lean = {points = 8.0, dose = 24.0}, -- Two ounces of syrup in a cup
+        cathinone = {points = 8.0, dose = 20.0},
+        benzodiazepine = {points = 6.0, dose = 20.0},
+        ghb = {points = 6.0, dose = 20.0},
+        mdma = {points = 5.0, dose = 20.0},
+        amphetamine = {points = 5.0, dose = 20.0},
+        lsd = {points = 0.0, dose = 30.0},
+        psilocybin = {points = 0.0, dose = 30.0},
+        dmt = {points = 0.0, dose = 30.0},
+        salvia = {points = 0.0, dose = 30.0},
+    },
+}

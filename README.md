@@ -53,7 +53,7 @@ A dose taken by mouth sits in the stomach before it reaches the blood, and a sto
 -   Every dose of a substance in `Config.Treatment.stomach.swallowed` (`shared/treatment.lua`), by default alcohol, lean, GHB, benzodiazepines, MDMA, 2C-B and psilocybin.
 -   Any other dose given through `exports.zyke_status:AddSwallowedDose(plyId, statusNames, amount)`, which is `AddToStatus` for a pill or an edible of a drug that is also smoked or snorted.
 
-A resource that knows a dose did not go down the throat, such as a snorted line of a substance in that list, says so with `AddToStatus(plyId, statusNames, amount, false, false)`. The fourth argument is `skipEnsuring`, the fifth is whether the dose was swallowed: `true`, `false`, or nothing to leave it to the list. `zyke_drugs_core` sets it from the product's form.
+A resource that knows a dose did not go down the throat, such as a snorted line of a substance in that list, says so with `AddToStatus(plyId, statusNames, amount, false, false)`. The fourth argument is `skipEnsuring`, the fifth is whether the dose was swallowed: `true`, `false`, or nothing to leave it to the list, and the sixth is `false` for a high that is [not a use of its own](#addiction-from-use). `zyke_drugs_core` sets it from the product's form.
 
 `absorbMinutes` says how many real minutes a swallowed dose takes to reach the blood: a third of it is still in the stomach at half that time, and none at the end. Status values and effects are not delayed by it; it only decides what a pump can still remove.
 
@@ -128,6 +128,29 @@ A curve says how a test sees a substance fade. Its times are real-world hours, w
 The dose list given to `ComputeBodyLevel` must be oldest first, as `GetDoseLog` returns it. Each export call from another resource sends its arguments over, so with a long dose list one `ComputeBodyLevels` call is much cheaper than a `ComputeBodyLevel` call per substance (0.7 ms against 14 to 25 ms for 25 substances and 200 doses on our test server).
 
 zyke_status does not see characters being deleted. On ESX, esx_multicharacter deletes the character's row in the `zyke_status` table along with the rest of its data, record included. With another character menu that can give a deleted character's identifier to a new character, call `ClearDoseLog` with the identifier when a character is deleted.
+
+# Addiction from use
+
+Using a drug adds to its addiction. Every `high` dose counts, whether it came from `zyke_drugs_core`, `zyke_smoking`, `zyke_lean` or another resource. The numbers are `Config.AddictionUse` in `statuses/addiction/config.lua`: per drug, `points` is what one normal dose adds (0 never addicts) and `dose` is the high that counts as one normal dose. `enabled = false` turns it all off.
+
+-   **It counts uses, not calls.** Points follow the size of the dose, so a joint smoked over ten puffs or an edible building up counts once, a weak dose counts for less and a strong one for more. Doses of one drug within `sittingSeconds` (180) are one sitting, which counts at most `mostUses` (2) normal doses.
+-   **Not a use:** a high added with `false` as the sixth argument of `AddToStatus` (or `isUse = false` in `QueueDose`). `zyke_drugs_core` passes it for the cuts in a product and for bench dust and fumes.
+-   **A resource that adds the addiction itself**, such as `zyke_consumables`' `nicotine`, `cocaine` and `lsd` rewards, is noticed the first time it does, and its highs of that drug add nothing on top. Its own amounts apply.
+-   **A stomach pump** gives back the points of what it takes out of the stomach, and a dose pumped before it landed never adds any.
+-   Drugs not in the list, such as nicotine or ketamine, add nothing by themselves.
+
+With the shipped numbers and the addiction thresholds and drain above them in the same file:
+
+| Drug | Points | Uses until addicted, 5 minutes apart | 10 minutes apart |
+| --- | --- | --- | --- |
+| Cannabis | 4 | 27 | never |
+| Cocaine | 4 | 5 | 8 |
+| Meth, crack, opioids, fentanyl, lean, cathinone | 8 | 4 | 7 |
+| Benzodiazepines, GHB | 6 | 6 | never |
+| MDMA, amphetamine | 5 | 9 | never |
+| LSD, psilocybin, DMT, salvia | 0 | never | never |
+
+One use every 30 minutes, or two back to back once an hour, never addicts with any of them.
 
 # Treatment
 
@@ -208,8 +231,9 @@ AddEventHandler("zyke_status:OnRehabDischarged", function(identifier, reason, co
 AddEventHandler("zyke_status:OnRehabUseFound", function(identifier, testKind, found, course) end)
 ```
 
-Only addictions in the `addiction` status are treated. A resource whose drugs should lead to an addiction adds to it,
-such as `exports.zyke_status:AddToStatus(plyId, {"addiction", "cocaine"}, 2.0)` with each use.
+Only addictions in the `addiction` status are treated. Drug use adds to them by itself, see
+[Addiction from use](#addiction-from-use). A resource can also add to one directly, such as
+`exports.zyke_status:AddToStatus(plyId, {"addiction", "cocaine"}, 2.0)`.
 
 The patient answers the stomach pump and rehab with `consentKeys`.
 

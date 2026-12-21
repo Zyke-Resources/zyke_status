@@ -329,7 +329,8 @@ exports("HasStatus", HasStatus)
 ---@param amount number
 ---@param skipEnsuring? boolean @Only use if you have a pool with ensured players
 ---@param isSwallowed? boolean @ Taken by mouth, the body record keeps it in the stomach until it is absorbed. False for a dose that never went down the throat, nil leaves it to Config.Treatment.stomach.swallowed
-function AddToStatus(plyId, statusNames, amount, skipEnsuring, isSwallowed)
+---@param isUse? boolean @ False for a high that is not a use of its own, such as a cut or bench dust, which adds no addiction
+function AddToStatus(plyId, statusNames, amount, skipEnsuring, isSwallowed, isUse)
     if (Cache.statuses[plyId] == nil) then return end
 
     local isValid = IsValidStatus(statusNames)
@@ -354,6 +355,12 @@ function AddToStatus(plyId, statusNames, amount, skipEnsuring, isSwallowed)
         NoteRehabDose(plyId, statusNames)
         OnStatusDosed(plyId, statusNames, prevValue)
         SyncPlayerStatus(plyId, statusNames[1])
+
+        if (statusNames[1] == "addiction") then
+            NoteOwnAddiction(statusNames[2] or statusNames[1])
+        elseif (statusNames[1] == "high" and isUse ~= false) then
+            CountDrugUse(plyId, statusNames[2] or statusNames[1], amount, isSwallowed)
+        end
     end
 end
 

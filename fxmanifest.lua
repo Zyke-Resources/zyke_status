@@ -70,6 +70,7 @@ loader {
     "server/functions.lua",
     "server/body_record.lua",
     "server/delayed_doses.lua",
+    "server/addiction_use.lua",
 
     "server/events.lua",
     "server/freeze_status.lua",

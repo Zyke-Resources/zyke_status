@@ -181,6 +181,7 @@ local function takeOut(session, share)
     -- Only what had landed is in the statuses, what was still queued just never gets there
     for name, amount in pairs(taken) do
         RemoveFromStatus(session.patient, getDoseStatus(name), amount)
+        RefundDrugUse(session.patient, name, amount)
 
         session.taken[name] = (session.taken[name] or 0.0) + amount
     end

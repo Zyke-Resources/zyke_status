@@ -112,6 +112,7 @@ AddEventHandler("zyke_lib:OnCharacterLogout", function(plyId)
     Cache.directEffects[plyId] = nil
     Cache.doseLogs[plyId] = nil
     UnloadDelayedDoses(plyId)
+    UnloadDrugSittings(plyId)
 end)
 
 Wait(1000)

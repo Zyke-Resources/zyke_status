@@ -6,6 +6,7 @@
 ---@class AddictionStatus
 ---@field value number @100-0, satisfaction
 ---@field addiction number @0-100
+---@field inStomach? number @ Points that doses still in the stomach added, a pump can give them back
 
 -- For the ease of structuring, fetching and modifying values, the non-multi statuses will be added in values: [status].values[status]
 -- For multi values, only the subvalues will exist in values

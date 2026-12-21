@@ -18,6 +18,7 @@ local maxSeconds = 3600
 ---@field startsAt OsTime
 ---@field ramp integer @ Seconds it builds up over, 0 lands at once
 ---@field swallowed boolean
+---@field isUse? boolean @ False for a cut, as AddToStatus' isUse
 ---@field offset? integer @ Only in the database: startsAt less the time of the save
 
 -- Each loaded character's doses still on the way, by player
@@ -47,6 +48,7 @@ end
 ---@field delay? number @ Seconds before the first of it lands
 ---@field ramp? number @ Seconds it builds up over after that
 ---@field swallowed? boolean @ As AddToStatus' isSwallowed
+---@field isUse? boolean @ As AddToStatus' isUse
 
 -- Adds to a status later, the same as AddToStatus would. A dose with no delay and no ramp lands at once
 ---@param plyId PlayerId
@@ -67,7 +69,7 @@ function QueueDose(plyId, statusNames, amount, options)
     if (isSwallowed == nil) then isSwallowed = stomach.swallowed[getDoseName(statusNames)] == true end
 
     if (delay == 0 and ramp == 0) then
-        AddToStatus(plyId, statusNames, amount, false, isSwallowed)
+        AddToStatus(plyId, statusNames, amount, false, isSwallowed, options.isUse)
 
         return true
     end
@@ -82,6 +84,7 @@ function QueueDose(plyId, statusNames, amount, options)
         startsAt = os.time() + delay,
         ramp = ramp,
         swallowed = isSwallowed == true,
+        isUse = options.isUse,
     }
 
     -- Saved at once, so a hard stop before the next save keeps it
@@ -113,7 +116,7 @@ local function landDue(plyId, now)
         if (due > 0.001) then
             dose.given += due
 
-            AddToStatus(plyId, dose.names, due, false, dose.swallowed)
+            AddToStatus(plyId, dose.names, due, false, dose.swallowed, dose.isUse)
         end
     end
 end
@@ -207,7 +210,7 @@ function EncodeDelayedDoses(plyId)
     for i = 1, #list do
         local dose = list[i]
 
-        saved[i] = {names = dose.names, total = dose.total, given = dose.given, offset = dose.startsAt - now, ramp = dose.ramp, swallowed = dose.swallowed}
+        saved[i] = {names = dose.names, total = dose.total, given = dose.given, offset = dose.startsAt - now, ramp = dose.ramp, swallowed = dose.swallowed, isUse = dose.isUse}
     end
 
     return json.encode(saved)
