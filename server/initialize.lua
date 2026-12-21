@@ -107,7 +107,13 @@ end)
 ---@param plyId PlayerId
 AddEventHandler("zyke_lib:OnCharacterLogout", function(plyId)
     Z.debug("[CharacterLogout] Character logged out for", plyId)
-    SavePlayerToDatabase(plyId)
+
+    -- The save reads the caches before it first waits, so they are dropped without waiting for the database: an
+    -- unanswered query would keep the character loaded for good, and a late one would wipe the next character's
+    Citizen.CreateThreadNow(function()
+        SavePlayerToDatabase(plyId)
+    end)
+
     Cache.statuses[plyId] = nil
     Cache.directEffects[plyId] = nil
     Cache.doseLogs[plyId] = nil

@@ -439,7 +439,8 @@ function SavePlayerToDatabase(plyId)
         return
     end
 
-    if (isQueueEmpty) then ConfirmDelayedDosesCleared(plyId) end
+    -- Another character may have taken the slot while the query ran
+    if (isQueueEmpty and Z.getIdentifier(plyId) == plyIdentifier) then ConfirmDelayedDosesCleared(plyId) end
 end
 
 -- Runs onReset for all statuses the player has registered
