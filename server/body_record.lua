@@ -3,6 +3,7 @@
 
 local settings = Config.Settings.bodyRecord
 local recordedStatuses = settings.statuses
+local stomach = Config.Treatment.stomach
 
 -- Real seconds one real-world hour of a curve takes
 local hourSeconds = 3600 / settings.timeScale
@@ -76,6 +77,9 @@ local function mergeClosestDoses(log)
     first.time = math.floor((first.time * first.amount + second.time * second.amount) / amount + 0.5)
     first.amount = roundAmount(amount)
 
+    -- A merged dose has no single time it was swallowed at, only a log far over its size merges, and those doses are old
+    first.swallowed, first.keep = nil, nil
+
     table.remove(log, secondIndex)
 
     -- The merged dose moved later, keep the log oldest first
@@ -97,7 +101,8 @@ end
 ---@param plyId PlayerId
 ---@param statusNames StatusNames
 ---@param amount number
-function RecordDose(plyId, statusNames, amount)
+---@param isSwallowed? boolean @ Taken by mouth, also when the substance is not in Config.Treatment.stomach.swallowed
+function RecordDose(plyId, statusNames, amount, isSwallowed)
     if (roundAmount(amount) <= 0.0) then return end
 
     local primary = statusNames[1]
@@ -109,20 +114,25 @@ function RecordDose(plyId, statusNames, amount)
     local name = Cache.existingStatuses[primary].multi and (statusNames[2] or primary) or primary
     local now = os.time()
 
+    isSwallowed = isSwallowed or stomach.swallowed[name] == true
+
     pruneDoseLog(log, now)
 
     for i = #log, 1, -1 do
         local dose = log[i]
         if (now - dose.time >= mergeWindow) then break end
 
-        if (dose.name == name) then
+        -- A sip of a drink and a pull of a joint of the same name stay apart, only one of them is in the stomach
+        if (dose.name == name and (dose.swallowed ~= nil) == isSwallowed) then
             dose.amount = roundAmount(dose.amount + amount)
+
+            if (isSwallowed) then dose.swallowed = roundAmount(dose.swallowed + amount) end
 
             return
         end
     end
 
-    log[#log + 1] = {name = name, amount = roundAmount(amount), time = now}
+    log[#log + 1] = {name = name, amount = roundAmount(amount), time = now, swallowed = isSwallowed and roundAmount(amount) or nil}
 
     compactDoseLog(log)
 end
@@ -281,6 +291,73 @@ function GetBodyLevels(plyId, curves)
 end
 
 exports("GetBodyLevels", GetBodyLevels)
+
+-- Share of a swallowed dose still in the stomach, a third at half the absorb time and none at the end of it
+---@param name string
+---@param age number @ Seconds since the dose
+---@return number share
+local function getUnabsorbedShare(name, age)
+    local minutes = stomach.absorbMinutes[name] or stomach.absorbMinutes.default
+    local progress = age / (minutes * 60)
+    if (progress >= 1.0) then return 0.0 end
+
+    return (1.0 - math.max(0.0, progress)) ^ 1.6
+end
+
+-- Status points of one swallowed dose that are still in the stomach
+---@param dose Dose
+---@param now OsTime
+---@return number points
+local function getDoseInStomach(dose, now)
+    if (not dose.swallowed) then return 0.0 end
+
+    return dose.swallowed * (dose.keep or 1.0) * getUnabsorbedShare(dose.name, now - dose.time)
+end
+
+-- Status points still in the stomach, by substance name. A substance with nothing left is not in the list
+---@param plyId PlayerId
+---@return table<string, number> contents
+function GetStomachContents(plyId)
+    local log = GetDoseLog(plyId)
+    local now = os.time()
+    local contents = {}
+
+    for i = #log, 1, -1 do
+        local amount = getDoseInStomach(log[i], now)
+
+        if (amount > 0.0) then contents[log[i].name] = (contents[log[i].name] or 0.0) + amount end
+    end
+
+    return contents
+end
+
+exports("GetStomachContents", GetStomachContents)
+
+-- Takes a share of what is still in the stomach out of the body, as a pump or charcoal does. It never reached the blood,
+-- so it is taken off the doses too and tests find less. What was already absorbed stays
+---@param plyId PlayerId
+---@param share number @ 0.0 to 1.0
+---@return table<string, number> taken @ Status points by substance name
+function TakeFromStomach(plyId, share)
+    local log = GetDoseLog(plyId)
+    local now = os.time()
+    local taken = {}
+
+    share = Z.numbers.clamp(share, 0.0, 1.0)
+
+    for i = #log, 1, -1 do
+        local dose = log[i]
+        local amount = getDoseInStomach(dose, now) * share
+
+        if (amount > 0.0) then
+            dose.amount = roundAmount(math.max(0.0, dose.amount - amount))
+            dose.keep = Z.numbers.round((dose.keep or 1.0) * (1.0 - share), 4)
+            taken[dose.name] = (taken[dose.name] or 0.0) + amount
+        end
+    end
+
+    return taken
+end
 
 -- Wipes a character's record, online by server ID or offline by character identifier
 ---@param plyId PlayerId | CharacterIdentifier

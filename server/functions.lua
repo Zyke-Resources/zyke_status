@@ -328,7 +328,8 @@ exports("HasStatus", HasStatus)
 ---@param statusNames StatusNames
 ---@param amount number
 ---@param skipEnsuring? boolean @Only use if you have a pool with ensured players
-function AddToStatus(plyId, statusNames, amount, skipEnsuring)
+---@param isSwallowed? boolean @ Taken by mouth, the body record keeps it in the stomach until it is absorbed
+function AddToStatus(plyId, statusNames, amount, skipEnsuring, isSwallowed)
     if (Cache.statuses[plyId] == nil) then return end
 
     local isValid = IsValidStatus(statusNames)
@@ -349,13 +350,24 @@ function AddToStatus(plyId, statusNames, amount, skipEnsuring)
     end
 
     if (hasAdded) then
-        RecordDose(plyId, statusNames, amount)
+        RecordDose(plyId, statusNames, amount, isSwallowed)
         OnStatusDosed(plyId, statusNames, prevValue)
         SyncPlayerStatus(plyId, statusNames[1])
     end
 end
 
 exports("AddToStatus", AddToStatus)
+
+-- AddToStatus for a dose taken by mouth, such as a pill or an edible of a drug that is also smoked. Until it is absorbed
+-- it is in the stomach, where a stomach pump can still take it out
+---@param plyId PlayerId
+---@param statusNames StatusNames
+---@param amount number
+function AddSwallowedDose(plyId, statusNames, amount)
+    AddToStatus(plyId, statusNames, amount, false, true)
+end
+
+exports("AddSwallowedDose", AddSwallowedDose)
 
 -- Automatically chooses add/remove based on amount being positive or negative
 ---@param plyId PlayerId

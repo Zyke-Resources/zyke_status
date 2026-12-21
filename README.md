@@ -46,6 +46,22 @@ Only the statuses listed in the config are recorded, by default `drunk`, `caffei
 
 Doses of the same substance within 60 seconds are added together into one entry, so a drink sipped over a minute is one dose.
 
+## Swallowed doses
+
+A dose taken by mouth sits in the stomach before it reaches the blood, and a stomach pump can still take that part out (see [Treatment](#treatment)). The record marks such a dose:
+
+-   Every dose of a substance in `Config.Treatment.stomach.swallowed` (`shared/treatment.lua`), by default alcohol, lean, GHB, benzodiazepines, MDMA, 2C-B and psilocybin.
+-   Any other dose given through `exports.zyke_status:AddSwallowedDose(plyId, statusNames, amount)`, which is `AddToStatus` for a pill or an edible of a drug that is also smoked or snorted.
+
+`absorbMinutes` says how many real minutes a swallowed dose takes to reach the blood: a third of it is still in the stomach at half that time, and none at the end. Status values and effects are not delayed by it; it only decides what a pump can still remove.
+
+```lua
+-- Status points still in the stomach, by substance: {ghb = 12.4, drunk = 3.1}
+local contents = exports.zyke_status:GetStomachContents(plyId)
+```
+
+A swallowed dose is saved with two more keys, `swallowed` (the points taken by mouth) and `keep` (the share of the stomach's part a pump left). Two doses of one name within the 60 seconds only add together when both were swallowed or both were not.
+
 ## Size
 
 Each entry is a name, an amount and a time, about 50 bytes when saved. Entries older than the keep time are dropped. A character holds at most 200 entries, about 10 KB, never more than about 15 KB even with long substance names. Past 200 entries the two doses of one substance that are closest in time are merged into one, at their amount-weighted time, so the total amount taken stays the same.

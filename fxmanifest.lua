@@ -39,6 +39,7 @@ loader {
 
     -- Shared files
     "shared/config.lua",
+    "shared/treatment.lua",
     "shared/visuals.lua",
     "shared/drug_effects.lua",
     "shared/functions.lua",

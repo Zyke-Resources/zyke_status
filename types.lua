@@ -57,6 +57,8 @@
 ---@field name string @drunk, caffeine or the high sub-status name, ex. thc
 ---@field amount number @Status points asked for, before clamping to 100
 ---@field time OsTime @os.time() of the dose, an entry of several keeps the first one's time
+---@field swallowed? number @Status points taken by mouth, nil for a dose that never went through the stomach
+---@field keep? number @Share of the stomach's part left after a pump or charcoal took some, 1.0 when nil
 
 -- How one test sees a substance fade, in real-world hours that Config.Settings.bodyRecord.timeScale shortens
 ---@class BodyCurve
