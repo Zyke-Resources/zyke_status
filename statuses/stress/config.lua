@@ -27,24 +27,28 @@ Config.Status.stress = {
                 threshold = 20.0,
                 screenEffect = {value = "stress", intensity = 0.3},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.1},
+                shakyAim = {strength = 0.12},
                 notification = {value = "stress2", play = "start"}
             },
             {
                 threshold = 30.0,
                 screenEffect = {value = "stress", intensity = 0.5},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.2},
+                shakyAim = {strength = 0.28},
                 notification = {value = "stress3", play = "start"}
             },
             {
                 threshold = 50.0,
                 screenEffect = {value = "stress", intensity = 0.8},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.8},
+                shakyAim = {strength = 0.45},
                 notification = {value = "stress4", play = "start"}
             },
             {
                 threshold = 70.0,
                 screenEffect = {value = "stress", intensity = 1.5},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 1.5},
+                shakyAim = {strength = 0.65},
                 notification = {value = "stress5", play = "start"}
                 -- notification = {value = "You are feeling critically stressed.", type = "warning", play = "start"} -- We also allow direct notification messages without any translations
             },

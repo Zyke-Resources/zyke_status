@@ -19,6 +19,7 @@ Config.Status.thirst = {
                 threshold = 10.0,
                 screenEffect = {value = "thirst", intensity = 0.5},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.35},
+                shakyAim = {strength = 0.2},
                 blockSprinting = true,
                 blockJumping = true,
                 walkingStyle = "move_m@sad@a"
@@ -30,6 +31,9 @@ Config.Status.thirst = {
                 threshold = 0.0,
                 screenEffect = {value = "thirst", intensity = 1.0},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.75},
+                shakyAim = {strength = 0.45},
+                swerve = {strength = 0.25},
+                needs = {stress = 40.0},
                 damage = 0.25
             },
         }

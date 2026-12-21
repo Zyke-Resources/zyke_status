@@ -7,8 +7,11 @@ Config.Visuals = {
     -- vignettes, patterns and flashes for that player when it can not (GTA V Enhanced, or DLSS)
     -- false gives every player the fallback
     gamePicture = "auto",
-    -- Share of the screen's resolution the warped picture is drawn at, 0.5 halves the cost on weak graphics cards
+    -- Share of the screen's resolution every look with the game's picture is drawn at, for every player
     pictureScale = 1.0,
+    -- The most of a player's graphics card the looks may take, 0.06 is about 7 of 120 FPS. Each client measures itself: a
+    -- fast card always shows the full picture, a slower one draws it smaller first and then less often. false never does
+    gpuLimit = 0.06,
     -- How a status's look grows between its `from` and `full` (see `visual` in the README): 1.0 grows evenly, below
     -- 1.0 a first dose shows more and later doses still add to it
     dosePower = 0.45,

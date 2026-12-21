@@ -1,10 +1,11 @@
+import { budgetLevel, countDraw, pauseBudget, setGpuLimit } from "./budget";
 import { composeFrame, pauseClock } from "./compose";
 import { hear, stopHeard, turnHeard, type Heard } from "./hear";
 import { addLayer, clearLayers, hasLayers, refreshLayers, removeLayer, setLayer, type LayerInput } from "./layers";
 import { setDraft, setLooks, setStatusLooks } from "./looks/registry";
 import type { Look } from "./looks/types";
 import { post } from "./nui";
-import { needsGame } from "./params";
+import { hasFineDetail, needsGame } from "./params";
 import { forceVerdict, probeColour, probeObserve, probeVerdict, watchDue, watchObserve } from "./probe";
 import { presetNames } from "./presets";
 import { createRenderer, type Renderer } from "./renderer";
@@ -14,6 +15,8 @@ import { createRenderer, type Renderer } from "./renderer";
 interface Setup {
     gamePicture: boolean | "auto";
     pictureScale: number;
+    // Share of the graphics card's time, false for no limit
+    gpuLimit?: number | false;
 }
 
 type Message =
@@ -24,6 +27,7 @@ type Message =
     | { action: "clear"; fadeOut?: number }
     | ({ action: "setup" } & Setup)
     | { action: "hide"; hidden: boolean }
+    | { action: "pace"; fps: number }
     | { action: "looks"; looks: Look[] }
     | { action: "statusLooks"; looks: Look[] }
     | { action: "statusEffectsChanged" }
@@ -38,6 +42,14 @@ type Message =
 // every draw costs the graphics card the same. Overlays without the game's picture move slowly and need fewer
 const PICTURE_GAP = 6.4;
 const OVERLAY_GAP = 13;
+// Milliseconds a draw may come late for the game's next frame, so a rate that fits it exactly doesn't flip back and forth
+const PACE_SLACK = 0.3;
+// Vignettes, flashes and tints on their own are smooth all over, a small canvas shows them just as well. It takes this
+// many milliseconds without anything finer, a canvas that keeps changing its size costs more than it saves
+const SMOOTH_SCALE = 0.5;
+const SMOOTH_AFTER = 1000;
+// Share of the graphics card's time a look may take
+const GPU_LIMIT = 0.06;
 
 const canvas = document.getElementById("layer") as HTMLCanvasElement;
 const setup: Setup = { gamePicture: "auto", pictureScale: 1 };
@@ -49,7 +61,11 @@ let renderer: Renderer | null | undefined;
 let running = false;
 let frameId = 0;
 let drawnAt = 0;
+let tickAt = 0;
 let drawGap = 0;
+let fineAt = 0;
+// Milliseconds the game takes for a frame, 0 until Lua has measured it
+let gameFrame = 0;
 
 const getRenderer = () => {
     if (renderer === undefined) {
@@ -71,13 +87,21 @@ const stop = () => {
     cancelAnimationFrame(frameId);
     renderer?.release();
     pauseClock();
+    pauseBudget();
     canvas.style.display = "none";
 };
 
 const tick = (frameAt: number) => {
     if (!running) return;
 
-    if (frameAt - drawnAt < drawGap) {
+    const refresh = frameAt - tickAt;
+    const sinceDraw = frameAt - drawnAt;
+
+    tickAt = frameAt;
+
+    // Waits while the next refresh is still in time for the game's next frame. Drawing more often would only repeat the
+    // same picture
+    if (sinceDraw < drawGap || sinceDraw + refresh <= gameFrame + PACE_SLACK) {
         frameId = requestAnimationFrame(tick);
 
         return;
@@ -97,14 +121,22 @@ const tick = (frameAt: number) => {
 
     const unchecked = creatorOpen && probeVerdict() === "unknown";
     const wantsGame = setup.gamePicture !== false && !forcedFallback && (unchecked || needsGame(frame.params));
-    drawGap = wantsGame ? PICTURE_GAP : OVERLAY_GAP;
+    const level = budgetLevel();
+
+    drawGap = Math.max(wantsGame ? PICTURE_GAP : OVERLAY_GAP, level.gap);
 
     const probe = wantsGame ? probeColour(now) : null;
     const game = wantsGame && !probe && probeVerdict() === "picture";
 
     const fallback = forcedFallback || setup.gamePicture === false || probeVerdict() === "overlay";
 
-    gl.draw(frame, { game, fallback, probe, scale: setup.pictureScale });
+    if (game || probe || hasFineDetail(frame.params, fallback)) fineAt = now;
+
+    const smooth = now - fineAt > SMOOTH_AFTER;
+    const scale = Math.min(level.scale, game ? setup.pictureScale : 1, smooth ? SMOOTH_SCALE : 1);
+
+    gl.draw(frame, { game, fallback, probe, scale, timed: true });
+    countDraw(now, gl.cost());
 
     if (probe) {
         const result = probeObserve(gl.readProbe(), now);
@@ -190,11 +222,17 @@ const handle = (message: Message) => {
             setup.gamePicture = message.gamePicture;
             setup.pictureScale = Math.min(1, Math.max(0.25, message.pictureScale || 1));
 
+            setGpuLimit(message.gpuLimit === false ? 0 : (message.gpuLimit ?? GPU_LIMIT));
+
             if (setup.gamePicture === false) forceVerdict("overlay", "config");
             break;
         case "hide":
             hidden = message.hidden;
             break;
+        case "pace":
+            gameFrame = message.fps > 0 ? 1000 / message.fps : 0;
+
+            return;
         case "looks":
             setLooks(message.looks);
             refreshLayers(now);

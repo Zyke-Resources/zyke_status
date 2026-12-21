@@ -29,16 +29,67 @@ float fbm(vec2 p) {
         a *= 0.5;
     }
     return v;
+}
+// Around 0.5, how far the drift pulls each way
+vec2 driftNoise(vec2 uv, float time) {
+    vec2 q = uv * 2.5;
+    return vec2(fbm(q + vec2(time * 0.08, 0.0)), fbm(q + vec2(5.2, 1.3) - time * 0.07));
+}
+// Height map the flowing pattern draws the contour lines of
+float veinNoise(vec2 p, float time) {
+    vec2 q = p * 2.6 + vec2(time * 0.05, -time * 0.04);
+    return fbm(q + fbm(q * 1.3) * 1.2);
 }`;
 
-// The game's picture warped, split, folded and smeared into the trail of the frames before it
-export const pictureSource = `
+// The layered noise is by far the most expensive part of a look and changes slowly over the screen, so it is worked out
+// in a small buffer once and read back smoothed. SMALL_NOISE is left out where that buffer can't be made
+const readNoise = `
+#ifdef SMALL_NOISE
+uniform highp sampler2D uNoise;
+vec2 driftAt(vec2 uv) { return texture2D(uNoise, uv).rg; }
+float veinAt(vec2 uv) { return texture2D(uNoise, uv).b; }
+#else
+vec2 driftAt(vec2 uv) { return driftNoise(uv, uTime); }
+float veinAt(vec2 uv) { return veinNoise((uv - 0.5) * uAspect, uTime); }
+#endif`;
+
+export const noiseSource = `
+precision highp float;
+varying vec2 vUv;
+uniform vec2 uAspect;
+uniform float uTime;
+uniform float uDrift;
+uniform float uVeins;
+${noise}
+void main() {
+    vec2 drift = vec2(0.5);
+    float veins = 0.5;
+
+    if (uDrift > 0.0) drift = driftNoise(vUv, uTime);
+    if (uVeins > 0.0) veins = veinNoise((vUv - 0.5) * uAspect, uTime);
+
+    gl_FragColor = vec4(drift, veins, 1.0);
+}`;
+
+// The pull towards the middle: 8 readings of the game's picture on the way there. They smear the picture anyway, so a
+// buffer of half the size does for them
+export const radialSource = `
 precision highp float;
 varying vec2 vUv;
 uniform sampler2D uGame;
-uniform sampler2D uPrev;
-uniform vec2 uAspect;
-uniform float uTime;
+uniform float uRadial;
+void main() {
+    vec3 acc = vec3(0.0);
+    for (int i = 1; i <= 8; i++) {
+        acc += texture2D(uGame, mix(vUv, vec2(0.5), float(i) / 8.0 * uRadial * 0.14)).rgb;
+    }
+    gl_FragColor = vec4(acc / 8.0, 1.0);
+}`;
+
+// The game's picture warped, split and folded at one point of the screen. Goes after uAspect, uTime and the noise
+const scene = `
+uniform sampler2D uGame;
+uniform sampler2D uPull;
 uniform float uBreathe;
 uniform float uWobble;
 uniform float uDrift;
@@ -47,9 +98,8 @@ uniform float uDouble;
 uniform float uChroma;
 uniform float uRadial;
 uniform float uKaleido;
-uniform float uTrails;
-uniform float uHasPrev;
-${noise}
+// The screen's height in pixels
+uniform float uRows;
 
 vec2 warp(vec2 uv) {
     vec2 c = uv - 0.5;
@@ -61,11 +111,7 @@ vec2 warp(vec2 uv) {
     c.x += uWobble * 0.0075 * sin(uv.y * 8.0 + uTime * 1.9) + uWobble * 0.004 * sin(uv.y * 23.0 - uTime * 3.1);
     c.y += uWobble * 0.006 * sin(uv.x * 6.0 + uTime * 1.4);
 
-    if (uDrift > 0.0) {
-        vec2 q = uv * 2.5;
-        vec2 n = vec2(fbm(q + vec2(uTime * 0.08, 0.0)), fbm(q + vec2(5.2, 1.3) - uTime * 0.07)) - 0.5;
-        c += n * uDrift * 0.05;
-    }
+    if (uDrift > 0.0) c += (driftAt(uv) - 0.5) * uDrift * 0.05;
 
     return c + 0.5;
 }
@@ -99,26 +145,41 @@ vec2 fold(vec2 uv) {
     return vec2(cos(a), sin(a)) * r / uAspect + 0.5;
 }
 
-void main() {
-    vec2 uv = warp(vUv);
+vec3 sceneAt(vec2 at) {
+    vec2 uv = warp(at);
     vec3 col = picture(uv);
 
     if (uKaleido > 0.0) col = mix(col, picture(fold(uv)), uKaleido);
 
     if (uRadial > 0.0) {
-        vec3 acc = vec3(0.0);
-        for (int i = 1; i <= 8; i++) {
-            acc += texture2D(uGame, mix(uv, vec2(0.5), float(i) / 8.0 * uRadial * 0.14)).rgb;
-        }
-        col = mix(col, acc / 8.0, min(1.0, uRadial * 1.2));
+        // Right around the middle the pull is shorter than a pixel of the small buffer, which would only soften the picture
+        float smeared = smoothstep(1.0, 4.0, length((uv - 0.5) * uAspect) * uRadial * 0.14 * uRows);
+        col = mix(col, mix(texture2D(uGame, uv).rgb, texture2D(uPull, uv).rgb, smeared), min(1.0, uRadial * 1.2));
     }
 
-    if (uTrails > 0.0 && uHasPrev > 0.5) col = mix(col, texture2D(uPrev, vUv).rgb, uTrails * 0.88);
+    return col;
+}`;
+
+// The scene in a buffer of its own, smeared into the trail of the frames before it
+export const pictureSource = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uPrev;
+uniform vec2 uAspect;
+uniform float uTime;
+uniform float uTrails;
+${noise}
+${readNoise}
+${scene}
+void main() {
+    vec3 col = sceneAt(vUv);
+
+    if (uTrails > 0.0) col = mix(col, texture2D(uPrev, vUv).rgb, uTrails);
 
     gl_FragColor = vec4(col, 1.0);
 }`;
 
-// Four texels into one, the first step of the blur
+// Four readings into one, the first step of the blur
 export const downSource = `
 precision highp float;
 varying vec2 vUv;
@@ -148,6 +209,8 @@ void main() {
 }`;
 
 // Grades the picture and draws every overlay on top. Without the picture the grade turns into see-through washes.
+// WARPS draws the scene here instead of reading it from a buffer, which saves a pass over the whole screen. The parts a
+// look may do without each have a name of their own, see variants.ts
 // The output is premultiplied, as the canvas expects
 export const finalSource = `
 precision highp float;
@@ -186,6 +249,10 @@ uniform vec4 uProbe;
 uniform vec3 uProbeColour;
 uniform float uProbeOn;
 ${noise}
+${readNoise}
+#ifdef WARPS
+${scene}
+#endif
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
@@ -238,11 +305,8 @@ vec4 pattern(vec2 uv) {
     float o = 0.0;
 
     if (uPatternStyle < 0.99) {
-        vec2 q = p * 2.6 + vec2(uTime * 0.05, -uTime * 0.04);
-        float n = fbm(q + fbm(q * 1.3) * 1.2);
-
         // Contour lines of the noise, like wood grain or veins
-        o = pow(0.5 + 0.5 * cos(n * 46.0 + uTime * 0.6), 5.0);
+        o = pow(0.5 + 0.5 * cos(veinAt(uv) * 46.0 + uTime * 0.6), 5.0);
     }
 
     float v = clamp(mix(o, g, uPatternStyle), 0.0, 1.0);
@@ -274,45 +338,77 @@ void main() {
     vec2 uv = vUv;
     vec2 p = (uv - 0.5) * uAspect;
     float dist = length(p) / length(0.5 * uAspect);
-    float grain = hash12(floor(uv * uRes) + vec2(uFrame * 7.13, uFrame * 3.7)) - 0.5;
-    float snowHash = hash12(floor(uv * uRes * 0.5) + vec2(uFrame * 1.31, uFrame * 2.17));
-    float snowBright = step(0.968, snowHash);
-    float snowDark = step(snowHash, 0.024);
-    vec4 pat = uPattern > 0.0 ? pattern(uv) : vec4(0.0);
     vec3 col = vec3(0.0);
     float alpha = 0.0;
 
+#ifdef GRAIN
+    float grain = hash12(floor(uv * uRes) + vec2(uFrame * 7.13, uFrame * 3.7)) - 0.5;
+#endif
+#ifdef SNOW
+    float snowHash = hash12(floor(uv * uRes * 0.5) + vec2(uFrame * 1.31, uFrame * 2.17));
+    float snowBright = step(0.968, snowHash);
+    float snowDark = step(snowHash, 0.024);
+#endif
+#ifdef PATTERN
+    vec4 pat = pattern(uv);
+#endif
+
     if (uPicture > 0.5) {
+#ifdef WARPS
+        col = sceneAt(uv);
+#else
         col = texture2D(uPic, uv).rgb;
+#endif
         if (uBlurAmt > 0.0) col = mix(col, texture2D(uBlur, uv).rgb, uBlurAmt);
 
-        col = hueRotate(col, uHue);
+#ifdef REST
+        if (uHue != 0.0) col = hueRotate(col, uHue);
+#endif
         col = mix(vec3(dot(col, LUMA)), col, 1.0 + uSat);
         col = (col - 0.5) * (1.0 + uContrast) + 0.5;
         col = col * (1.0 + uBright) + uBright * 0.12;
         col = mix(col, lens(col, uTint), uTintAmt);
         col = mix(col, lens(col, uPulseColour), uPulse);
         col = mix(col, screen(col, uWashColour), uWash);
+#ifdef PATTERN
         col = mix(col, etch(col, pat.rgb), uPattern * pat.a);
+#endif
+#ifdef LEAKS
         col = screen(col, leak(uv) * uLeaks);
+#endif
+#ifdef GRAIN
         col += grain * uGrain * 0.34;
+#endif
+#ifdef SNOW
         col = mix(col, vec3(1.0), snowBright * uSnow * 0.75);
         col = mix(col, vec3(0.0), snowDark * uSnow * 0.55);
+#endif
         col = clamp(col, 0.0, 1.0);
         alpha = 1.0;
-    } else {
+    }
+#ifdef REST
+    else {
         if (uSat < 0.0) over(col, alpha, vec3(0.5), -uSat * 0.4);
         if (uBright > 0.0) over(col, alpha, vec3(1.0), uBright * 0.4);
         if (uBright < 0.0) over(col, alpha, vec3(0.0), -uBright * 0.6);
         over(col, alpha, uTint, uTintAmt * 0.4);
         over(col, alpha, uPulseColour, uPulse * 0.4);
         over(col, alpha, uWashColour, uWash * 0.5);
+#ifdef PATTERN
         over(col, alpha, pat.rgb, uPattern * pat.a * 0.5);
+#endif
+#ifdef LEAKS
         vec3 l = leak(uv) * uLeaks;
         over(col, alpha, normalize(l + 0.0001), min(1.0, length(l)) * 0.45);
+#endif
+#ifdef GRAIN
         over(col, alpha, vec3(grain + 0.5), uGrain * 0.16);
+#endif
+#ifdef SNOW
         over(col, alpha, vec3(1.0), snowBright * uSnow * 0.75);
+#endif
     }
+#endif
 
     over(col, alpha, uVigColour, uVignette * smoothstep(0.35, 1.05, dist) * 0.9);
 
@@ -321,6 +417,7 @@ void main() {
 
     over(col, alpha, uFlashColour, uFlash);
 
+#ifdef BLINK
     if (uBlink > 0.001) {
         float curve = (uv.x - 0.5) * (uv.x - 0.5) * 0.6;
         float top = 1.0 - uBlink * 0.56 + curve;
@@ -328,13 +425,16 @@ void main() {
         float lid = max(smoothstep(top - 0.07, top + 0.01, uv.y), 1.0 - smoothstep(bottom - 0.01, bottom + 0.07, uv.y));
         over(col, alpha, vec3(0.0), lid);
     }
+#endif
 
     over(col, alpha, vec3(0.0), uBlackout);
 
+#ifdef REST
     if (uProbeOn > 0.5 && uv.x > uProbe.x && uv.x < uProbe.z && uv.y > uProbe.y && uv.y < uProbe.w) {
         col = uProbeColour;
         alpha = 1.0;
     }
+#endif
 
     gl_FragColor = vec4(col, alpha);
 }`;

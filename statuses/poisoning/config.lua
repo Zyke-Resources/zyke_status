@@ -19,6 +19,8 @@ Config.Status.poisoning = {
                 notification = {value = "poisoning2", play = "start"},
                 screenEffect = {value = "poisoned", intensity = 0.7},
                 stumble = 0.1,
+                shakyAim = {strength = 0.2},
+                needs = {thirst = 40.0},
                 -- Throws up once, then again every 50-100 seconds while poisoned, the clip carries its own retching sounds
                 -- force keeps it queued when a dose skips past this threshold
                 reaction = {
@@ -37,6 +39,9 @@ Config.Status.poisoning = {
                 movementSpeed = 0.8,
                 blockSprinting = true,
                 stumble = 0.15,
+                shakyAim = {strength = 0.45},
+                swerve = {strength = 0.35},
+                needs = {thirst = 70.0, stress = 45.0},
             },
             {
                 threshold = 70.0,
@@ -47,6 +52,9 @@ Config.Status.poisoning = {
                 blockSprinting = true,
                 blockJumping = true,
                 stumble = 0.2,
+                shakyAim = {strength = 0.7},
+                swerve = {strength = 0.6},
+                needs = {thirst = 100.0, stress = 65.0},
             },
         },
     }

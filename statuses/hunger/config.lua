@@ -36,6 +36,7 @@ Config.Status.hunger = {
                 notification = {value = "hunger3", play = "start"},
                 screenEffect = {value = "hunger", intensity = 0.6},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.2},
+                shakyAim = {strength = 0.2},
                 walkingStyle = "move_m@sad@a",
                 reaction = {
                     sound = {
@@ -55,6 +56,9 @@ Config.Status.hunger = {
                 notification = {value = "hunger4", play = "start"},
                 screenEffect = {value = "hunger", intensity = 0.8},
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.8},
+                shakyAim = {strength = 0.4},
+                swerve = {strength = 0.25},
+                needs = {stress = 40.0},
                 blockSprinting = true,
                 blockJumping = true,
                 damage = 0.25,

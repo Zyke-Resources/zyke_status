@@ -125,6 +125,13 @@ export const hasPicture = (params: Params) => pictureKeys.some((key) => isSet(pa
 // Anything that reads the game's picture, grading included
 export const needsGame = (params: Params) => hasPicture(params) || gradeKeys.some((key) => isSet(params[key]));
 
+// Overlays with lines or dots a small canvas would soften. A picture that can't be read adds some of its own, see
+// withoutPicture
+const fineKeys: ParamKey[] = ["pattern", "snow", "grain"];
+const fineStandIns: ParamKey[] = ["kaleido", "drift", "breathe", "wobble", "chroma"];
+
+export const hasFineDetail = (params: Params, fallback: boolean) =>
+    fineKeys.some((key) => isSet(params[key])) || (fallback && fineStandIns.some((key) => isSet(params[key])));
 
 // Stand-ins for a player whose picture can't be read: what would have warped, blurred or smeared the world becomes
 // a soft closing edge, patterns, light and static instead

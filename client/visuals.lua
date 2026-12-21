@@ -43,6 +43,10 @@ local warnedNames = {}
 local watchInterval = 50
 -- The page finishes its fades on its own, the watcher stays a little longer
 local watchLinger = 5000
+-- How often the game's frame rate is measured for the page, which draws no more often than the game's picture changes
+local paceInterval = 500
+-- Share the frame rate has to change by before the page is told
+local paceChange = 0.1
 
 -- Under the pages of every other resource, so a HUD, an inventory or a phone is never covered. FiveM numbers all pages
 -- anew from 0 whenever one of them takes the focus, so the watcher sets it again: on every wake while a page has the
@@ -110,8 +114,8 @@ local function sendAdd(id, layer, fadeIn)
     })
 end
 
--- Keeps the page under the others and hides it while the pause menu or a character switch covers the game, only while a
--- layer is active
+-- Keeps the page under the others, hides it while the pause menu or a character switch covers the game and tells it the
+-- game's frame rate, only while a layer is active
 local function watchScreen()
     if (watching) then return end
 
@@ -122,6 +126,9 @@ local function watchScreen()
         local emptySince = nil
         local wasFocused = false
         local lowerAt = 0
+        local paceAt = GetGameTimer()
+        local paceFrame = GetFrameCount()
+        local sentFps = 0.0
 
         while (true) do
             if (layerCount > 0) then
@@ -148,6 +155,22 @@ local function watchScreen()
                 hidden = shouldHide
 
                 SendNUIMessage({action = "hide", hidden = hidden})
+            end
+
+            local pacedFor = GetGameTimer() - paceAt
+
+            if (pacedFor >= paceInterval) then
+                local frame = GetFrameCount()
+                local fps = (frame - paceFrame) * 1000 / pacedFor
+
+                paceAt += pacedFor
+                paceFrame = frame
+
+                if (math.abs(fps - sentFps) > sentFps * paceChange) then
+                    sentFps = fps
+
+                    SendNUIMessage({action = "pace", fps = fps})
+                end
             end
 
             Wait(watchInterval)
@@ -386,7 +409,7 @@ RegisterNUICallback("visualsReady", function(data, cb)
         presetNames[data.presets[i]] = true
     end
 
-    SendNUIMessage({action = "setup", gamePicture = settings.gamePicture, pictureScale = settings.pictureScale})
+    SendNUIMessage({action = "setup", gamePicture = settings.gamePicture, pictureScale = settings.pictureScale, gpuLimit = settings.gpuLimit})
 
     sendStatusLooks()
 

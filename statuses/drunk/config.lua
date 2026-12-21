@@ -11,10 +11,11 @@ Config.Status.drunk = {
             {preset = "drunkHeavy", points = {{45.0, 0.0}, {60.0, 0.6}, {100.0, 1.0}}},
         },
         effect = {
-            {threshold = 10.0, walkingStyle = "move_m@buzzed"},
-            {threshold = 20.0, walkingStyle = "move_m@drunk@slightlydrunk"},
-            {threshold = 30.0, walkingStyle = "move_m@drunk@a", blurryVision = true},
-            {threshold = 50.0, walkingStyle = "move_m@drunk@verydrunk"},
+            {threshold = 10.0, walkingStyle = "move_m@buzzed", shakyAim = {strength = 0.15}, needs = {stress = -35.0}},
+            {threshold = 20.0, walkingStyle = "move_m@drunk@slightlydrunk", swerve = {strength = 0.12}, shakyAim = {strength = 0.3}, needs = {thirst = 30.0, stress = -45.0}},
+            {threshold = 30.0, walkingStyle = "move_m@drunk@a", blurryVision = true, swerve = {strength = 0.4}, shakyAim = {strength = 0.55}, needs = {thirst = 50.0}},
+            {threshold = 50.0, walkingStyle = "move_m@drunk@verydrunk", swerve = {strength = 0.7}, shakyAim = {strength = 0.75}, needs = {thirst = 75.0}},
+            {threshold = 75.0, swerve = {strength = 0.95}, shakyAim = {strength = 0.9}},
         },
     }
 }

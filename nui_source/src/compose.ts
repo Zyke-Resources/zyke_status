@@ -16,6 +16,8 @@ export interface Frame {
     patternStyle: number;
     // Seconds of animation, run at the layers' average speed
     clock: number;
+    // Real seconds since the frame before
+    seconds: number;
 }
 
 const black: Colour = [0, 0, 0];
@@ -170,6 +172,7 @@ export const createComposer = () => {
             pulse: pulse.result(white),
             patternStyle: styleWeight > 0 ? styleSum / styleWeight : 0.5,
             clock,
+            seconds: dt,
         };
     };
 

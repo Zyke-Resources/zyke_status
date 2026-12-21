@@ -9,10 +9,10 @@ Config.Status.caffeine = {
         effect = {
             {threshold = 5.00, movementSpeed = 1.05},
             {threshold = 10.0, movementSpeed = 1.08},
-            {threshold = 20.0, movementSpeed = 1.1},
-            {threshold = 30.0, movementSpeed = 1.15, cameraShaking = {value = "HAND_SHAKE", intensity = 0.06}},
-            {threshold = 40.0, movementSpeed = 1.2, damage = 1, cameraShaking = {value = "HAND_SHAKE", intensity = 0.14}},
-            {threshold = 50.0, movementSpeed = 1.3, damage = 2, cameraShaking = {value = "HAND_SHAKE", intensity = 0.22}},
+            {threshold = 20.0, movementSpeed = 1.1, needs = {thirst = 15.0}},
+            {threshold = 30.0, movementSpeed = 1.15, cameraShaking = {value = "HAND_SHAKE", intensity = 0.06}, shakyAim = {strength = 0.18}, needs = {thirst = 25.0, stress = 35.0}},
+            {threshold = 40.0, movementSpeed = 1.2, damage = 1, cameraShaking = {value = "HAND_SHAKE", intensity = 0.14}, shakyAim = {strength = 0.35}, needs = {thirst = 40.0, stress = 55.0}},
+            {threshold = 50.0, movementSpeed = 1.3, damage = 2, cameraShaking = {value = "HAND_SHAKE", intensity = 0.22}, shakyAim = {strength = 0.55}, needs = {thirst = 55.0, stress = 75.0}},
         },
     }
 }

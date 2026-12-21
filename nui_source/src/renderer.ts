@@ -1,11 +1,14 @@
 import type { Frame } from "./compose";
 import { createGameTexture, createPlainTexture } from "./gl/gameTexture";
-import { bindQuad, createProgram, createTarget, deleteTarget, type Program, type Target } from "./gl/program";
-import { blurSource, downSource, finalSource, pictureSource, probeSource } from "./gl/shaders";
+import { bindQuad, createProgram, createTarget, deleteTarget, halfFloatType, type Program, type Target } from "./gl/program";
+import { blurSource, downSource, finalSource, noiseSource, pictureSource, probeSource, radialSource } from "./gl/shaders";
+import { createTimer } from "./gl/timer";
+import { createVariants, type Part, type Variants } from "./gl/variants";
 import { hasPicture, needsGame, withoutPicture, type Colour } from "./params";
 
-// The passes of one frame: the game's picture warped into a buffer that also keeps the trail, a quarter size blur of
-// it, then the grade and overlays onto the canvas. Each pass runs only when a knob it draws is set
+// The passes of one frame: small buffers with the noise, the pull towards the middle and the blur, then the warped
+// picture, its grade and the overlays straight onto the canvas. Only a look with trails needs the picture in a buffer of
+// the full size first, to smear the next frame with. Each pass runs only when a knob it draws is set
 
 export interface DrawOptions {
     // The game's picture may be read this frame
@@ -13,14 +16,24 @@ export interface DrawOptions {
     // The picture can't be read on this client, its effects are drawn as overlays instead
     fallback: boolean;
     probe: Colour | null;
-    // Share of the screen's size the picture pass runs at
+    // Share of the screen's size the canvas is drawn at, the page stretches it back
     scale: number;
+    // Measures what the graphics card takes for the draw
+    timed?: boolean;
 }
 
 const probeSize = 6;
+// Rows of the noise buffer. The noise scales with the screen, so more pixels need no more rows
+const noiseRows = 360;
+// Seconds between two draws at the rate the trails were tuned at, any other rate leaves trails of the same length
+const trailStep = 1 / 90;
+// Share of the frame before that the strongest trail keeps in each of those steps
+const trailKeep = 0.88;
 
 export interface Renderer {
     draw: (frame: Frame, options: DrawOptions) => void;
+    // Milliseconds the graphics card took for a draw since the last call, null without a new one
+    cost: () => number | null;
     readProbe: () => Uint8Array;
     release: () => void;
     uploadGame: (source: TexImageSource) => void;
@@ -45,11 +58,18 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
     });
     if (!gl) return null;
 
-    const picture = createProgram(gl, pictureSource);
+    const noiseType = halfFloatType(gl);
+    const smallNoise = noiseType === null ? "" : "#define SMALL_NOISE\n";
+    const noise = noiseType === null ? null : createProgram(gl, noiseSource);
+    const picture = createProgram(gl, smallNoise + pictureSource);
     const down = createProgram(gl, downSource);
     const blur = createProgram(gl, blurSource);
-    const final = createProgram(gl, finalSource);
+    const final = createVariants(gl, smallNoise + finalSource);
+    const radial = createProgram(gl, radialSource);
     const probe = createProgram(gl, probeSource);
+    const timer = createTimer(gl);
+    // Made for the first look that needs it, it takes the longest of all to compile
+    let warpFinal: Variants | null = null;
 
     bindQuad(gl);
     gl.disable(gl.BLEND);
@@ -58,13 +78,16 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
     const pics: [Target | null, Target | null] = [null, null];
     let picIndex = 0;
     let hadTrails = false;
+    let softPic: Target | null = null;
+    let pull: Target | null = null;
     let blurA: Target | null = null;
     let blurB: Target | null = null;
+    let noiseTarget: Target | null = null;
     let probeTarget: Target | null = null;
     let frameCount = 0;
 
-    const resize = () => {
-        const ratio = window.devicePixelRatio || 1;
+    const resize = (scale: number) => {
+        const ratio = (window.devicePixelRatio || 1) * scale;
         const width = size ? size[0] : Math.max(1, Math.round(window.innerWidth * ratio));
         const height = size ? size[1] : Math.max(1, Math.round(window.innerHeight * ratio));
 
@@ -74,12 +97,12 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
         }
     };
 
-    const fit = (target: Target | null, width: number, height: number) => {
+    const fit = (target: Target | null, width: number, height: number, type?: number) => {
         if (target && target.width === width && target.height === height) return target;
 
         deleteTarget(gl, target);
 
-        return createTarget(gl, width, height);
+        return createTarget(gl, width, height, type);
     };
 
     const bindTexture = (unit: number, texture: WebGLTexture, program: Program, name: string) => {
@@ -94,42 +117,101 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
 
-    const drawPicture = (frame: Frame, aspect: number, scale: number) => {
+    // The drift's and the flowing pattern's noise, both in one small buffer
+    const drawNoise = (frame: Frame, aspect: number, drift: boolean, veins: boolean) => {
+        if (!noise || noiseType === null || (!drift && !veins)) return;
+
+        const height = Math.min(noiseRows, canvas.height);
+        const width = Math.max(1, Math.round(height * aspect));
+
+        noiseTarget = fit(noiseTarget, width, height, noiseType);
+
+        gl.useProgram(noise.program);
+        gl.uniform2f(noise.uniform("uAspect"), aspect, 1);
+        gl.uniform1f(noise.uniform("uTime"), frame.clock);
+        gl.uniform1f(noise.uniform("uDrift"), drift ? 1 : 0);
+        gl.uniform1f(noise.uniform("uVeins"), veins ? 1 : 0);
+        drawTo(noiseTarget, width, height);
+    };
+
+    // Any texture will do for a look that reads no noise
+    const bindNoise = (program: Program) => {
+        if (noise) bindTexture(2, noiseTarget ? noiseTarget.texture : gameTexture, program, "uNoise");
+    };
+
+    const drawPull = (frame: Frame) => {
+        const width = Math.max(1, Math.round(canvas.width / 2));
+        const height = Math.max(1, Math.round(canvas.height / 2));
+
+        pull = fit(pull, width, height);
+
+        gl.useProgram(radial.program);
+        bindTexture(0, gameTexture, radial, "uGame");
+        gl.uniform1f(radial.uniform("uRadial"), frame.params.radial);
+        drawTo(pull, width, height);
+    };
+
+    // What the program in use needs to draw the scene
+    const setScene = (program: Program, frame: Frame, aspect: number) => {
         const p = frame.params;
-        const width = Math.max(1, Math.round(canvas.width * scale));
-        const height = Math.max(1, Math.round(canvas.height * scale));
+        const u = program.uniform;
+
+        bindTexture(0, gameTexture, program, "uGame");
+        bindTexture(3, p.radial > 0 && pull ? pull.texture : gameTexture, program, "uPull");
+        bindNoise(program);
+        gl.uniform2f(u("uAspect"), aspect, 1);
+        gl.uniform1f(u("uTime"), frame.clock);
+        gl.uniform1f(u("uBreathe"), p.breathe);
+        gl.uniform1f(u("uWobble"), p.wobble);
+        gl.uniform1f(u("uDrift"), p.drift);
+        gl.uniform1f(u("uZoom"), p.zoom);
+        gl.uniform1f(u("uDouble"), p.double);
+        gl.uniform1f(u("uChroma"), p.chroma);
+        gl.uniform1f(u("uRadial"), p.radial);
+        gl.uniform1f(u("uKaleido"), p.kaleido);
+        gl.uniform1f(u("uRows"), canvas.height);
+    };
+
+    // The scene with the trail of the frames before it
+    const drawTrails = (frame: Frame, aspect: number) => {
+        const { width, height } = canvas;
         const prev = pics[1 - picIndex];
         const current = fit(pics[picIndex], width, height);
-        const trails = hadTrails && p.trails > 0.002 && prev !== null && prev.width === width;
+        const goesOn = hadTrails && prev !== null && prev.width === width && prev.height === height;
 
         pics[picIndex] = current;
 
         gl.useProgram(picture.program);
-        bindTexture(0, gameTexture, picture, "uGame");
-        bindTexture(1, trails ? prev!.texture : gameTexture, picture, "uPrev");
-        gl.uniform2f(picture.uniform("uAspect"), aspect, 1);
-        gl.uniform1f(picture.uniform("uTime"), frame.clock);
-        gl.uniform1f(picture.uniform("uBreathe"), p.breathe);
-        gl.uniform1f(picture.uniform("uWobble"), p.wobble);
-        gl.uniform1f(picture.uniform("uDrift"), p.drift);
-        gl.uniform1f(picture.uniform("uZoom"), p.zoom);
-        gl.uniform1f(picture.uniform("uDouble"), p.double);
-        gl.uniform1f(picture.uniform("uChroma"), p.chroma);
-        gl.uniform1f(picture.uniform("uRadial"), p.radial);
-        gl.uniform1f(picture.uniform("uKaleido"), p.kaleido);
-        gl.uniform1f(picture.uniform("uTrails"), p.trails);
-        gl.uniform1f(picture.uniform("uHasPrev"), trails ? 1 : 0);
+        setScene(picture, frame, aspect);
+        bindTexture(1, goesOn ? prev!.texture : gameTexture, picture, "uPrev");
+        gl.uniform1f(picture.uniform("uTrails"), goesOn ? (frame.params.trails * trailKeep) ** (frame.seconds / trailStep) : 0);
         drawTo(current, width, height);
 
-        hadTrails = p.trails > 0.002;
+        hadTrails = true;
         picIndex = 1 - picIndex;
 
         return current;
     };
 
+    // The scene at half the size, for a blur of a look without trails
+    const drawSoft = (frame: Frame, aspect: number) => {
+        const width = Math.max(1, Math.round(canvas.width / 2));
+        const height = Math.max(1, Math.round(canvas.height / 2));
+
+        softPic = fit(softPic, width, height);
+
+        gl.useProgram(picture.program);
+        setScene(picture, frame, aspect);
+        bindTexture(1, gameTexture, picture, "uPrev");
+        gl.uniform1f(picture.uniform("uTrails"), 0);
+        drawTo(softPic, width, height);
+
+        return softPic;
+    };
+
     const drawBlur = (source: Target, amount: number) => {
-        const width = Math.max(1, Math.round(source.width / 4));
-        const height = Math.max(1, Math.round(source.height / 4));
+        const width = Math.max(1, Math.round(canvas.width / 4));
+        const height = Math.max(1, Math.round(canvas.height / 4));
         const spread = 1 + amount * 2;
 
         blurA = fit(blurA, width, height);
@@ -137,7 +219,7 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
 
         gl.useProgram(down.program);
         bindTexture(0, source.texture, down, "uSource");
-        gl.uniform2f(down.uniform("uTexel"), 1 / source.width, 1 / source.height);
+        gl.uniform2f(down.uniform("uTexel"), 0.25 / width, 0.25 / height);
         drawTo(blurA, width, height);
 
         gl.useProgram(blur.program);
@@ -152,13 +234,37 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
         return blurA;
     };
 
-    const drawFinal = (frame: Frame, options: DrawOptions, source: WebGLTexture, blurred: Target | null, aspect: number) => {
-        const p = frame.params;
-        const u = final.uniform;
+    // The parts of the last pass this frame can't do without
+    const partsFor = ({ params: p }: Frame, options: DrawOptions) => {
+        const parts: Part[] = [];
 
-        gl.useProgram(final.program);
-        bindTexture(0, source, final, "uPic");
-        bindTexture(1, blurred ? blurred.texture : source, final, "uBlur");
+        if (p.grain > 0) parts.push("GRAIN");
+        if (p.snow > 0) parts.push("SNOW");
+        if (p.pattern > 0) parts.push("PATTERN");
+        if (p.leaks > 0) parts.push("LEAKS");
+        if (p.blink > 0.001) parts.push("BLINK");
+        if (!options.game || options.probe || p.hue !== 0 || p.hueCycle !== 0) parts.push("REST");
+
+        return parts;
+    };
+
+    // Without a source the pass warps the game's picture itself
+    const drawFinal = (frame: Frame, options: DrawOptions, source: WebGLTexture | null, blurred: Target | null, aspect: number) => {
+        const p = frame.params;
+        const variants = source ? final : (warpFinal ??= createVariants(gl, `#define WARPS\n${smallNoise}${finalSource}`));
+        const program = variants(partsFor(frame, options));
+        const u = program.uniform;
+
+        gl.useProgram(program.program);
+
+        if (source) {
+            bindTexture(0, source, program, "uPic");
+            bindNoise(program);
+        } else {
+            setScene(program, frame, aspect);
+        }
+
+        bindTexture(1, blurred ? blurred.texture : gameTexture, program, "uBlur");
         gl.uniform1f(u("uPicture"), options.game ? 1 : 0);
         gl.uniform1f(u("uBlurAmt"), blurred ? Math.min(1, p.blur * 1.15) : 0);
         gl.uniform2f(u("uAspect"), aspect, 1);
@@ -201,28 +307,39 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
 
     return {
         draw: (frame, options) => {
-            resize();
+            resize(options.scale);
             frameCount += 1;
 
             const aspect = canvas.width / canvas.height;
             // A small picture shows the scene even when nothing in the look reads it
             const game = options.game && (!!size || needsGame(frame.params));
-            let source = gameTexture;
+            const drawn = options.fallback ? { ...frame, params: withoutPicture(frame.params, frame.clock) } : frame;
+            const warps = game && hasPicture(frame.params);
+            const trails = warps && frame.params.trails > 0.002;
+            const blurs = warps && frame.params.blur > 0.002;
+            const timing = options.timed === true && timer.begin();
+            let source: WebGLTexture | null = warps ? null : gameTexture;
             let blurred: Target | null = null;
 
-            if (game && hasPicture(frame.params)) {
-                const pic = drawPicture(frame, aspect, options.scale);
+            drawNoise(frame, aspect, warps && frame.params.drift > 0, drawn.params.pattern > 0 && drawn.patternStyle < 0.99);
+
+            if (warps && frame.params.radial > 0) drawPull(frame);
+
+            if (trails) {
+                const pic = drawTrails(frame, aspect);
 
                 source = pic.texture;
-                if (frame.params.blur > 0.002) blurred = drawBlur(pic, frame.params.blur);
+                if (blurs) blurred = drawBlur(pic, frame.params.blur);
             } else {
                 hadTrails = false;
+                if (blurs) blurred = drawBlur(drawSoft(frame, aspect), frame.params.blur);
             }
 
-            const drawn = options.fallback ? { ...frame, params: withoutPicture(frame.params, frame.clock) } : frame;
-
             drawFinal(drawn, { ...options, game }, source, blurred, aspect);
+
+            if (timing) timer.end();
         },
+        cost: timer.read,
         // The probe square's spot and five points spread over the screen, as RGBA bytes
         readProbe: () => {
             const corner = probeSize / 2 + 2;
@@ -248,14 +365,20 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
         release: () => {
             deleteTarget(gl, pics[0]);
             deleteTarget(gl, pics[1]);
+            deleteTarget(gl, softPic);
+            deleteTarget(gl, pull);
             deleteTarget(gl, blurA);
             deleteTarget(gl, blurB);
+            deleteTarget(gl, noiseTarget);
             deleteTarget(gl, probeTarget);
 
             pics[0] = null;
             pics[1] = null;
+            softPic = null;
+            pull = null;
             blurA = null;
             blurB = null;
+            noiseTarget = null;
             probeTarget = null;
             hadTrails = false;
 

@@ -32,6 +32,7 @@ Config.Status.fumes = {
                 notification = {value = "fumes2", play = "start"},
                 screenEffect = {value = "fumes", intensity = 0.7},
                 blurryVision = true,
+                shakyAim = {strength = 0.2},
             },
             {
                 threshold = 65.0,
@@ -40,6 +41,8 @@ Config.Status.fumes = {
                 cameraShaking = {value = "DRUNK_SHAKE", intensity = 0.2},
                 blurryVision = true,
                 blockSprinting = true,
+                shakyAim = {strength = 0.45},
+                swerve = {strength = 0.3},
             },
         },
     }

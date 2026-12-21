@@ -11,12 +11,11 @@ const compile = (gl: WebGLRenderingContext, type: number, source: string) => {
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
 
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? "shader");
-
     return shader;
 };
 
-export const createProgram = (gl: WebGLRenderingContext, fragmentSource: string): Program => {
+// Hands the program to the browser to compile, asking for its state before it is done waits for it
+export const startProgram = (gl: WebGLRenderingContext, fragmentSource: string) => {
     const program = gl.createProgram()!;
 
     gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, vertexSource));
@@ -24,7 +23,15 @@ export const createProgram = (gl: WebGLRenderingContext, fragmentSource: string)
     gl.bindAttribLocation(program, 0, "aPos");
     gl.linkProgram(program);
 
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "link");
+    return program;
+};
+
+export const finishProgram = (gl: WebGLRenderingContext, program: WebGLProgram): Program => {
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        const logs = (gl.getAttachedShaders(program) ?? []).map((shader) => gl.getShaderInfoLog(shader));
+
+        throw new Error([...logs, gl.getProgramInfoLog(program)].filter(Boolean).join(" ") || "link");
+    }
 
     const locations = new Map<string, WebGLUniformLocation | null>();
 
@@ -37,6 +44,8 @@ export const createProgram = (gl: WebGLRenderingContext, fragmentSource: string)
         },
     };
 };
+
+export const createProgram = (gl: WebGLRenderingContext, fragmentSource: string) => finishProgram(gl, startProgram(gl, fragmentSource));
 
 // One triangle strip over the whole target, attribute 0
 export const bindQuad = (gl: WebGLRenderingContext) => {
@@ -53,11 +62,11 @@ export interface Target {
     height: number;
 }
 
-export const createTarget = (gl: WebGLRenderingContext, width: number, height: number): Target => {
+export const createTarget = (gl: WebGLRenderingContext, width: number, height: number, type: number = gl.UNSIGNED_BYTE): Target => {
     const texture = gl.createTexture()!;
 
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, type, null);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -77,4 +86,22 @@ export const deleteTarget = (gl: WebGLRenderingContext, target: Target | null) =
 
     gl.deleteFramebuffer(target.framebuffer);
     gl.deleteTexture(target.texture);
+};
+
+// The type of a buffer that keeps values finer than the 256 steps of a colour, null on a client that can't draw to one
+// or smooth it
+export const halfFloatType = (gl: WebGLRenderingContext) => {
+    const half = gl.getExtension("OES_texture_half_float");
+    if (!half || !gl.getExtension("OES_texture_half_float_linear") || !gl.getExtension("EXT_color_buffer_half_float")) return null;
+
+    const target = createTarget(gl, 4, 4, half.HALF_FLOAT_OES);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+
+    const works = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    deleteTarget(gl, target);
+
+    return works ? half.HALF_FLOAT_OES : null;
 };

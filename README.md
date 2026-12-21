@@ -129,7 +129,7 @@ A status `reaction` animation accepts `onFoot = true` to skip the animation whil
 
 -   **Game frame compositing:** Reads the live game picture to blur, warp, split, smear, and colour-grade the world, then composites vignettes, patterns, grain, light leaks, flashes, eyelids, and blackouts on top.
 -   **Staged intensity:** Each preset stages its parameters across its strength curve so low doses show early cues (clarity, mild warmth, light trails) while higher strengths bring in heavier effects (structured patterns, narrow tunnels, full-closure nods). Same-category effects combine within safe bounds so stacked drugs stay readable.
--   **Performance & layering:** Hidden and idle when no effect is active or while the pause menu is open. Renders below other NUI resources so HUDs, inventories, and phones stay clear. Native GTA HUD elements (such as the minimap) are part of the game frame and warp with the world.
+-   **Performance & layering:** Hidden and idle when no effect is active or while the pause menu is open. Redraws follow the game's frame rate, so a high refresh rate monitor does not pay for repeats of the same picture. Each client also measures what a look costs its graphics card, and draws it smaller and then less often when it takes more than `gpuLimit`. Renders below other NUI resources so HUDs, inventories, and phones stay clear. Native GTA HUD elements (such as the minimap) are part of the game frame and warp with the world.
 -   **Compatibility fallback:** Clients on GTA V Enhanced or with DLSS enabled automatically fall back to tints, vignettes, patterns, and flashes because the game frame cannot be read there.
 -   **Building the NUI:** Built from `nui_source` into `nui` using `pnpm install` and `pnpm build`.
 
@@ -169,7 +169,8 @@ Legacy GTA timecycle names are mapped to presets in `Config.Visuals.timecycles` 
 | `Config.Visuals` Option | Default | Description |
 | --- | --- | --- |
 | `gamePicture` | `"auto"` | Set to `false` to force the fallback overlay for all clients |
-| `pictureScale` | `1.0` | Resolution scale for the warped game picture (`0.5` lowers GPU load on weaker cards) |
+| `pictureScale` | `1.0` | Resolution scale for looks that use the game picture, for every player |
+| `gpuLimit` | `0.06` | Largest share of a player's graphics card the looks may take (`0.06` is about 7 of 120 FPS). Measured per client: fast cards keep the full picture, slower ones draw it smaller and then less often. `false` turns the limit off |
 | `dosePower` | `0.45` | Default `power` curve for `visual` layers between `from` and `full` |
 | `timecycles` | | Map of legacy GTA timecycle names to visual presets |
 | `unknown` | `"softBlue"` | Fallback preset for unrecognized names |
@@ -306,19 +307,22 @@ The server timestamps every dose of a `high` or `drunk` (`dosedAt`, plus `since`
 
 | Substance | Summary |
 | --- | --- |
-| `ketamine` | Floaty and detached; `70+` triggers a k-hole (seated and immobilized for 45-75s); `90+` forces lying down |
-| `mdma` | 45s onset, warm pulses, grin, jaw clench, faster movement, thirst drain, and overheating while dancing in the heat |
-| `lsd` | 2-minute onset, dose-scaled colour pulses, peak hallucinations, and a gradual comedown |
-| `phenethylamine` (2C-B) | Lighter, shorter, more colourful trip paired with MDMA-style body warmth |
-| `psilocybin` | Slow, soft trip with breathing and wobbling visuals at the peak |
-| `dmt` | Hits within seconds with intense colours and visions; `60+` sits the player down for the breakthrough |
-| `ghb` | Alcohol-like at low doses, then heavy and sedating; `80+` triggers blackouts |
-| `n2o` | Every balloon triggers a short rush with a chance to fall over |
-| `nitrite` (poppers) | 30-60s vasodilator head rush with pulsing tunnel vision and reflex heartbeat |
-| `inhalant` | Harsher rush and fall risk, progressing to lying down at high values |
-| `salvia` | Tilted perspective and a rush, followed by lying on the ground |
-| `cathinone` (mephedrone) | Short, sharp stimulant with jaw clenching and a comedown prompt to redose |
-| `pcp`, `amphetamine`, `cocaine`, `crack`, `meth` | Previous behavior plus facial moods, a short rush for `crack`, and jaw clenching plus thirst for `amphetamine` |
+| `thc` | Munchies and dry mouth from low doses, swerving and shaky aim at `45+`, and mild paranoia plus anxiety at `80+` |
+| `synthetic_cannabinoid` | Harsh panic, stress, dry mouth, swerving, shaky aim, and paranoia from `45+` |
+| `ketamine` | Floaty and detached with swerving and shaky aim from `20+`; `70+` triggers a k-hole (seated and immobilized for 45-75s); `90+` forces lying down |
+| `mdma` | 45s onset, warm stress-relieving pulses, grin, jaw clench, faster movement, shaky aim from `45+`, thirst drain, overheating while dancing in the heat, and stress at `90+` |
+| `lsd` | 2-minute onset, dose-scaled colour pulses, swerving and shaky aim from `45+`, peak hallucinations and whispers at `70+`, and a gradual comedown |
+| `phenethylamine` (2C-B) | Lighter, shorter, stress-relieving colourful trip paired with MDMA-style body warmth, shaky aim from `45+`, and swerving from `70+` |
+| `psilocybin` | Slow, soft stress-relieving trip with breathing and wobbling visuals, swerving and shaky aim from `45+`, and soft whispers at `70+` |
+| `dmt` | Hits within seconds with intense colours, visions, swerving, and shaky aim; `60+` sits the player down for the breakthrough |
+| `ghb` | Alcohol-like and relaxing at low doses, then heavy swerving, shaky aim, and sedation; `80+` triggers blackouts |
+| `n2o` | Every balloon triggers a short rush with swerving, shaky aim, and a chance to fall over |
+| `nitrite` (poppers) | 30-60s vasodilator head rush with pulsing tunnel vision, reflex heartbeat, and brief swerving and shaky aim at `30+` |
+| `inhalant` | Harsher rush, swerving, shaky aim, and fall risk, progressing to lying down at high values |
+| `salvia` | Tilted perspective, rush, swerving, shaky aim, and whispers, followed by lying on the ground |
+| `opioid`, `lean`, `fentanyl`, `benzodiazepine` | Heavy sedation with swerving and shaky aim; `opioid`, `fentanyl`, and `benzodiazepine` also relieve stress |
+| `cathinone` (mephedrone) | Short, sharp stimulant with jaw clenching, shaky aim, stress, paranoia from `55+`, and a comedown prompt to redose |
+| `pcp`, `amphetamine`, `cocaine`, `crack`, `meth` | Stimulant energy, facial moods, shaky aim, stress, and escalating paranoia (plus swerving on `pcp`, dry mouth on `cocaine`, `crack`, `meth`, and `pcp`, a short rush for `crack`, and jaw clenching plus thirst for `amphetamine`) |
 
 ## Combinations
 
@@ -329,16 +333,16 @@ Defined in `Config.Combinations`. A combination activates when all listed `statu
 | Combination | Statuses | Effect |
 | --- | --- | --- |
 | `candyFlip` | LSD + MDMA | Warm, bright, euphoric trip |
-| `kittyFlip` | Ketamine + MDMA | Floaty, high-heat trip (damage x1.25) |
+| `kittyFlip` | Ketamine + MDMA | Floaty, high-heat trip with swerving and shaky aim (damage x1.25) |
 | `nexusFlip` | 2C-B + MDMA | Vibrant club psychedelic |
 | `hippieFlip` | Mushrooms + MDMA | Warm psychedelic trip |
-| `stonerKitty` | Ketamine + cannabis | Couch-lock with periodic seated slumps |
-| `ghbAlcohol` | GHB + `drunk` | Blackouts (damage x2, overdose x1.8) |
-| `opioidBenzo`, `ghbDepressant` | Any two of opioid, fentanyl, lean, benzodiazepine (and GHB) | Heavy respiratory risk (damage x2, overdose x1.75) |
-| `ketamineAlcohol` | Ketamine + `drunk` | Lying slumps (damage x1.5, overdose x1.4) |
-| `speedball` | Cocaine or crack + an opioid | Severe strain (damage x1.75, overdose x1.5) |
-| `stimulantStack` | Any two of cocaine, crack, meth, amphetamine, MDMA, mephedrone | Shaking and overheating (damage x1.5, overdose x1.35) |
-| `poppersAlcohol` | Poppers + `drunk` | Intense rush with high fall chance (damage x1.5) |
+| `stonerKitty` | Ketamine + cannabis | Couch-lock with periodic seated slumps, swerving, and shaky aim |
+| `ghbAlcohol` | GHB + `drunk` | Blackouts with heavy swerving and shaky aim (damage x2, overdose x1.8) |
+| `opioidBenzo`, `ghbDepressant` | Any two of opioid, fentanyl, lean, benzodiazepine (and GHB) | Heavy respiratory risk with strong swerving and shaky aim (damage x2, overdose x1.75) |
+| `ketamineAlcohol` | Ketamine + `drunk` | Lying slumps with heavy swerving and shaky aim (damage x1.5, overdose x1.4) |
+| `speedball` | Cocaine or crack + an opioid | Severe strain with swerving, shaky aim, and stress (damage x1.75, overdose x1.5) |
+| `stimulantStack` | Any two of cocaine, crack, meth, amphetamine, MDMA, mephedrone | Shaking, shaky aim, paranoia, stress, and overheating (damage x1.5, overdose x1.35) |
+| `poppersAlcohol` | Poppers + `drunk` | Intense rush with high fall chance, swerving, and shaky aim (damage x1.5) |
 
 ## Overdoses
 
