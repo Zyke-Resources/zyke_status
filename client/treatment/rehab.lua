@@ -187,7 +187,8 @@ function OpenRehabMenu()
 
     isMenuOpen = true
 
-    local data = Z.callback.request("zyke_status:GetRehabMenu")
+    -- With a timeout, so an answer that never comes does not leave the menu shut until a relog
+    local data = Z.callback.request("zyke_status:GetRehabMenu", {timeout = 10000})
 
     if (not data) then
         isMenuOpen = false
