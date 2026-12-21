@@ -309,9 +309,21 @@ local function recordTest(course, kind, takenAt, positive, substances)
         end
     end
 
-    course.tests[#course.tests + 1] = {kind = kind, at = takenAt, positive = positive, found = found}
+    -- A sample analysed again, or printed twice, is still one test
+    local test
 
-    if (#course.tests > maxTests) then table.remove(course.tests, 1) end
+    for i = 1, #course.tests do
+        if (course.tests[i].kind == kind and course.tests[i].at == takenAt) then test = course.tests[i] end
+    end
+
+    if (test) then
+        test.positive = test.positive or positive
+        test.found += found
+    else
+        course.tests[#course.tests + 1] = {kind = kind, at = takenAt, positive = positive, found = found}
+
+        if (#course.tests > maxTests) then table.remove(course.tests, 1) end
+    end
 
     saveCourse(course)
 
@@ -497,11 +509,17 @@ local function enrolFromMenu(doctorId, patientId, mode)
     if (asking[patientId]) then return "rehabBusy" end
     if (Z.isPlayerDead(patientId) or IsOverdosed(patientId)) then return "rehabCantNow" end
 
+    local patient, doctor = online[patientId], Z.getIdentifier(doctorId)
+
     Z.notify(doctorId, "rehabAsking")
 
     if (not askPatient(patientId, doctorId, mode, place)) then return "rehabRefused" end
 
-    -- The answer took a while, the two may have moved apart or someone else enrolled the patient
+    -- The answer took a while, either may have switched character, the two may have moved apart or someone else
+    -- enrolled the patient
+    if (online[patientId] ~= patient) then return "rehabNoPatient" end
+    if (Z.getIdentifier(doctorId) ~= doctor) then return nil end
+
     reason = getDoctorRefusal(doctorId, patientId)
     if (reason) then return reason end
     if (getCourse(patientId)) then return "rehabAlreadyEnrolled" end

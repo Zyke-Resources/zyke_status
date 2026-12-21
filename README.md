@@ -191,7 +191,7 @@ on every report and card; an older version does not, and then a positive test fi
 - Without zyke_toxlab, the menu has a body check, which reads the body record.
 
 The doctor who enrolled the patient is told when a test finds something, and the menu lists the tests and what they
-found. Another lab script reports its tests with `RecordRehabTest`.
+found. A sample analysed or printed again stays one test. Another lab script reports its tests with `RecordRehabTest`.
 
 ```lua
 -- Server
