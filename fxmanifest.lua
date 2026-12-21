@@ -2,7 +2,7 @@ fx_version "cerulean"
 game "gta5"
 lua54 "yes"
 author "https://discord.zykeresources.com"
-version "1.0.0"
+version "1.1.0"
 
 -- The visual layer, built from nui_source
 ui_page "nui/index.html"
