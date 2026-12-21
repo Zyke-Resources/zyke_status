@@ -72,7 +72,7 @@ zyke_status turns kora_core's own hunger and thirst drain off while it runs, and
 
 A status only says how drunk or high a character is right now, and a high disappears once it wears off. A drug or alcohol test should also find what was taken hours or days ago. So zyke_status keeps a record of every dose a character takes, and offers one shared way to work out how much of a substance a test would still find.
 
--   It belongs to the character and is saved with the statuses: on logout and every `threadInterval.databaseSave` seconds, in the `dose_log` column of the `zyke_status` table. It survives relogs, character switches and restarts. Like the statuses, doses taken in the last few minutes before zyke_status itself restarts are lost, because nothing is saved when the resource stops.
+-   It belongs to the character and is saved with the statuses: on logout and every `threadInterval.databaseSave` seconds, in the `dose_log` column of the `zyke_status` table. It survives relogs, character switches and restarts. Like the statuses, doses taken in the last few minutes before zyke_status itself restarts are lost, because nothing is saved when the resource stops. A txAdmin restart or shutdown of the whole server saves first.
 -   Heals, revives, `/heal`, the txAdmin heal, `ResetStatuses`, `SoftResetStatuses` and removing from a status never touch it. A healed player still tests positive. Only `ClearDoseLog` wipes it.
 -   It is kept on the server only and never sent to players.
 -   Freezing a player's statuses does not pause it: doses fade by the clock.

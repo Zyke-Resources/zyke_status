@@ -917,14 +917,21 @@ AddEventHandler("playerDropped", function()
     forgetPlayer(source)
 end)
 
+local function saveDirtyCourses()
+    for identifier in pairs(dirty) do
+        saveIfDirty(identifier)
+    end
+end
+
 ---@param resourceName string
 AddEventHandler("onResourceStop", function(resourceName)
     if (resourceName ~= ResName) then return end
 
-    for identifier in pairs(dirty) do
-        saveIfDirty(identifier)
-    end
+    saveDirtyCourses()
 end)
+
+-- A server quit never stops the resources, txAdmin's notice comes before it
+AddEventHandler("txAdmin:events:serverShuttingDown", saveDirtyCourses)
 
 CreateThread(function()
     if (not settings.enabled) then return end

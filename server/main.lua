@@ -128,6 +128,16 @@ local function saveAllPlayers()
     end
 end
 
+-- A server quit never stops the resources, so txAdmin's notice is the one chance to save. All players at once, the
+-- notice only gives a few seconds
+AddEventHandler("txAdmin:events:serverShuttingDown", function()
+    for plyId in pairs(Cache.statuses) do
+        CreateThread(function()
+            SavePlayerToDatabase(tonumber(plyId) --[[@as integer]])
+        end)
+    end
+end)
+
 -- Loop the existing statuses and perform onTick for all available players
 CreateThread(function()
     local interval = Config.Settings.threadInterval
