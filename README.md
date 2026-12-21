@@ -530,7 +530,7 @@ Overdoses are evaluated server side from `Config.Overdose`. Each substance in `C
 
 Outcome is controlled by `Config.Overdose.mode`:
 
--   `"down"` (default): The player collapses (lying for depressants, convulsing first for stimulants) and cannot move until revived. If nobody helps within `waitForHelp` seconds, `afterWaiting` chooses between `"kill"` (hands off to your death script) and `"recover"` (lets them wake up). If `zyke_lib` finds no death script, `afterWaitingWithoutDeathScript` (default `"recover"`) is used instead.
+-   `"down"` (default): The player collapses (lying for depressants, convulsing first for stimulants) and cannot move until revived. If nobody helps within `waitForHelp` seconds (a stomach pump on the patient holds that clock, for up to `pumpHold` seconds in total per overdose), `afterWaiting` chooses between `"kill"` (hands off to your death script) and `"recover"` (lets them wake up). If `zyke_lib` finds no death script, `afterWaitingWithoutDeathScript` (default `"recover"`) is used instead.
 -   `"kill"`: Sets health to `0` so your death script handles it immediately.
 
 Reviving reduces every listed substance so its effective load (including active combinations) drops to `reviveTo` (`0.5`), preventing an immediate re-overdose, and grants `reviveGrace` (`120`s) of immunity to slumps and blackouts. Revives are triggered by:

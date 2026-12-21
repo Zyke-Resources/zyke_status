@@ -102,9 +102,28 @@ end)
 ---@param plyId PlayerId
 ---@param since OsTime
 local function waitForHelp(plyId, since)
-    SetTimeout(settings.waitForHelp * 1000, function()
-        local state = overdosed[plyId]
-        if (not state or state.since ~= since) then return end
+    local left, holdLeft = settings.waitForHelp, settings.pumpHold or 180
+    local lastAt = os.time()
+
+    CreateThread(function()
+        while (left > 0) do
+            Wait(1000)
+
+            local state = overdosed[plyId]
+            if (not state or state.since ~= since) then return end
+
+            local now = os.time()
+            local passed = now - lastAt
+
+            lastAt = now
+
+            -- A stomach pump holds the clock, only for so long in total so starting it over and over can't either
+            if (holdLeft > 0 and IsBeingPumped(plyId)) then
+                holdLeft -= passed
+            else
+                left -= passed
+            end
+        end
 
         local outcome = DeathSystem and settings.afterWaiting or settings.afterWaitingWithoutDeathScript
         if (outcome == "recover") then

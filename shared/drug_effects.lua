@@ -188,6 +188,8 @@ Config.Overdose = {
     mode = "down",
     -- Seconds a downed player waits for help
     waitForHelp = 300,
+    -- Seconds in total a stomach pump can hold that wait, counted over every pump of the same overdose
+    pumpHold = 180,
     -- What happens when nobody helped in time: "kill" hands them to your death script, "recover" lets them come to
     afterWaiting = "kill",
     -- The same when zyke_lib found no death script on the server, then nobody could revive them

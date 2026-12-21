@@ -97,6 +97,12 @@ end
 
 exports("IsPumping", IsPumpBusy)
 
+---@param plyId integer
+---@return boolean beingPumped @ As the patient, a medic pumping someone else is not
+function IsBeingPumped(plyId)
+    return patients[plyId] ~= nil
+end
+
 ---@param session PumpSession
 ---@return boolean isLive
 local function isLive(session)
