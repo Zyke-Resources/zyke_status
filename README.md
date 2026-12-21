@@ -135,7 +135,7 @@ A medic flushes out what a patient swallowed and has not absorbed yet: pills, ed
 
 The patient retches into the bucket at every drain, sees a sick screen layer, gets `stress` per step and can pull the tube out with their refuse key. What is taken out is removed from the statuses and from the body record, so a later test finds less.
 
-The funnel and charcoal tub use the models in `shared/treatment_props.lua`: `final` once they stream, GTA stand-ins until then. Items for your inventory are in `extras/items/`.
+The funnel is our own `zyke_status_lavage_funnel` (`stream/`, built by `tools/build_funnel.py`). The funnel and charcoal tub models are set in `shared/treatment_props.lua`: `final` when the model exists, the GTA stand-in otherwise (the charcoal tub comes with `zyke_mushrooms`). Items for your inventory are in `extras/items/`.
 
 ```lua
 -- Server: start a pump without the item, such as from a hospital menu. needsJob and needsKit default to true

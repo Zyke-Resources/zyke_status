@@ -19,7 +19,11 @@ files {
     "statuses/**/*",
     "shortcuts/**/*",
     "compatibility/**/*",
+
+    "stream/zyke_status_props.ytyp",
 }
+
+data_file "DLC_ITYP_REQUEST" "stream/zyke_status_props.ytyp"
 
 -- zyke_lib systems this resource uses, zyke_lib only waits for these while it starts
 zyke_systems {
