@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "Pacjenta już nie ma.", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "Pacjent wyrwał rurkę.", type = "error"},
     ["pumpInterrupted"] = {msg = "Płukanie żołądka zostało przerwane.", type = "error"},
+    ["pumpIdle"] = {msg = "Płukanie żołądka zbyt długo czekało i zostało przerwane.", type = "error"},
     ["pumpStopped"] = {msg = "Rurka wyjęta, płukanie przerwane.", type = "info"},
     ["pumpDone"] = {msg = "Płukanie żołądka zakończone.", type = "success"},
     ["pumpDonePatient"] = {msg = "Rurka wyjęta. Gardło piecze, ale żołądek jest pusty.", type = "success"},

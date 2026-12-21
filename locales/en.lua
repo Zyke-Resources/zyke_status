@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "The patient is gone.", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "The patient pulled the tube out.", type = "error"},
     ["pumpInterrupted"] = {msg = "The stomach pump was interrupted.", type = "error"},
+    ["pumpIdle"] = {msg = "You left the stomach pump too long, it stopped.", type = "error"},
     ["pumpStopped"] = {msg = "The tube is out, the stomach pump stopped.", type = "info"},
     ["pumpDone"] = {msg = "Stomach pump finished.", type = "success"},
     ["pumpDonePatient"] = {msg = "The tube is out. Your throat burns, but your stomach is empty.", type = "success"},

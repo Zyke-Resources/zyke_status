@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "患者已经离开。", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "患者把管子拔了出来。", type = "error"},
     ["pumpInterrupted"] = {msg = "洗胃被中断了。", type = "error"},
+    ["pumpIdle"] = {msg = "洗胃搁置太久，已经中止。", type = "error"},
     ["pumpStopped"] = {msg = "管子已拔出，洗胃停止。", type = "info"},
     ["pumpDone"] = {msg = "洗胃完成。", type = "success"},
     ["pumpDonePatient"] = {msg = "管子拔出来了。喉咙火辣辣的，但胃已经空了。", type = "success"},

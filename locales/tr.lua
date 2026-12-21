@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "Hasta gitti.", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "Hasta tüpü çekip çıkardı.", type = "error"},
     ["pumpInterrupted"] = {msg = "Mide yıkama yarıda kesildi.", type = "error"},
+    ["pumpIdle"] = {msg = "Mide yıkama çok uzun süre boş bırakıldı ve durdu.", type = "error"},
     ["pumpStopped"] = {msg = "Tüp çıkarıldı, mide yıkama durdu.", type = "info"},
     ["pumpDone"] = {msg = "Mide yıkama tamamlandı.", type = "success"},
     ["pumpDonePatient"] = {msg = "Tüp çıkarıldı. Boğazın yanıyor ama miden boş.", type = "success"},

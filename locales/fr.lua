@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "Le patient est parti.", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "Le patient a arraché le tube.", type = "error"},
     ["pumpInterrupted"] = {msg = "Le lavage d'estomac a été interrompu.", type = "error"},
+    ["pumpIdle"] = {msg = "Le lavage d'estomac est resté trop longtemps sans soin et s'est arrêté.", type = "error"},
     ["pumpStopped"] = {msg = "Le tube est retiré, le lavage s'arrête.", type = "info"},
     ["pumpDone"] = {msg = "Lavage d'estomac terminé.", type = "success"},
     ["pumpDonePatient"] = {msg = "Le tube est retiré. Ta gorge brûle, mais ton estomac est vide.", type = "success"},

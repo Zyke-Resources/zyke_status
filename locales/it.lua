@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "Il paziente se n'è andato.", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "Il paziente si è strappato via il tubo.", type = "error"},
     ["pumpInterrupted"] = {msg = "La lavanda gastrica è stata interrotta.", type = "error"},
+    ["pumpIdle"] = {msg = "La lavanda gastrica è rimasta ferma troppo a lungo e si è interrotta.", type = "error"},
     ["pumpStopped"] = {msg = "Il tubo è fuori, la lavanda si è fermata.", type = "info"},
     ["pumpDone"] = {msg = "Lavanda gastrica completata.", type = "success"},
     ["pumpDonePatient"] = {msg = "Il tubo è fuori. La gola brucia, ma lo stomaco è vuoto.", type = "success"},

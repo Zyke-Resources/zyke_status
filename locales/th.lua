@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "ผู้ป่วยไม่อยู่แล้ว", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "ผู้ป่วยดึงสายออก", type = "error"},
     ["pumpInterrupted"] = {msg = "การล้างท้องถูกขัดจังหวะ", type = "error"},
+    ["pumpIdle"] = {msg = "ปล่อยการล้างท้องทิ้งไว้นานเกินไป จึงหยุดลง", type = "error"},
     ["pumpStopped"] = {msg = "ถอดสายออกแล้ว การล้างท้องหยุดลง", type = "info"},
     ["pumpDone"] = {msg = "ล้างท้องเสร็จแล้ว", type = "success"},
     ["pumpDonePatient"] = {msg = "ถอดสายออกแล้ว คอแสบร้อน แต่ท้องว่างเปล่า", type = "success"},

@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "De patiënt is weg.", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "De patiënt trok de slang eruit.", type = "error"},
     ["pumpInterrupted"] = {msg = "De maagspoeling werd onderbroken.", type = "error"},
+    ["pumpIdle"] = {msg = "Je liet de maagspoeling te lang liggen, ze is gestopt.", type = "error"},
     ["pumpStopped"] = {msg = "De slang is eruit, de maagspoeling is gestopt.", type = "info"},
     ["pumpDone"] = {msg = "Maagspoeling klaar.", type = "success"},
     ["pumpDonePatient"] = {msg = "De slang is eruit. Je keel brandt, maar je maag is leeg.", type = "success"},

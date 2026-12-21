@@ -17,6 +17,7 @@ local patientControls = {21, 22, 24, 25, 30, 31, 23, 44}
 ---@type PumpBag?
 local medicBag = nil
 local medicKnelt = false
+local medicWalking = false
 local workDown = false
 local lastAct = 0
 local lastGag = 0
@@ -170,11 +171,10 @@ local function runMedic()
         while (medicBag) do
             local bag = medicBag
 
-            if (medicKnelt) then
-                if (bag.act == lastAct) then keepKneeling() end
+            if (medicKnelt and bag.act == lastAct) then keepKneeling() end
 
-                showPanel(bag)
-            end
+            -- While the patient is asked and on the way over, the panel only holds the stop key
+            if (medicKnelt or bag.step == "request" or bag.step == "position") then showPanel(bag) end
 
             Wait(100)
         end
@@ -337,13 +337,20 @@ Z.callback.register("zyke_status:PumpPosition", function(sessionId, patientServe
     local heading = GetHeadingFromVector_2d(-direction.x, -direction.y)
     local endsAt = GetGameTimer() + walkTimeout
 
+    if (not medicBag or medicBag.id ~= sessionId) then return false end
+
     TaskGoStraightToCoord(ped, spot.x, spot.y, spot.z, 1.0, walkTimeout, heading, 0.1)
 
-    while (#(GetEntityCoords(ped).xy - spot.xy) > 0.25 and GetGameTimer() < endsAt) do
+    medicWalking = true
+
+    -- Stopping the pump on the way also ends the walk
+    while (medicBag and medicBag.id == sessionId and #(GetEntityCoords(ped).xy - spot.xy) > 0.25 and GetGameTimer() < endsAt) do
         Wait(100)
     end
 
     if (not medicBag or medicBag.id ~= sessionId) then return false end
+
+    medicWalking = false
 
     SetEntityHeading(ped, heading)
 
@@ -358,7 +365,8 @@ end)
 ---@param key "work" | "drain" | "charcoal" | "finish"
 ---@param isDown boolean
 local function sendKey(key, isDown)
-    if (not medicBag or not medicKnelt) then return end
+    -- Stopping works from the moment the patient is asked, the rest once the medic has knelt
+    if (not medicBag or (not medicKnelt and key ~= "finish")) then return end
     if (key == "work") then workDown = isDown end
 
     TriggerServerEvent("zyke_status:PumpKey", medicBag.id, key, isDown)
@@ -433,10 +441,13 @@ AddStateBagChangeHandler("zyke_status:pump", nil, function(bagName, _, value)
     if (medic == patientMedic) then patientBag = nil end
     if (medic ~= GetPlayerServerId(PlayerId()) or not medicBag) then return end
 
-    medicBag, medicKnelt, workDown = nil, false, false
+    local hasMoved = medicKnelt or medicWalking
+
+    medicBag, medicKnelt, medicWalking, workDown = nil, false, false, false
     lastTint, lastAct, lastGag = 0.0, 0, 0
 
-    standUp()
+    -- A medic still where the patient was asked keeps whatever they were doing
+    if (hasMoved) then standUp() end
 end)
 
 ---@param resourceName string
@@ -445,7 +456,7 @@ AddEventHandler("onResourceStop", function(resourceName)
 
     releasePose()
 
-    if (medicKnelt) then standUp() end
+    if (medicKnelt or medicWalking) then standUp() end
 end)
 
 Z.registerKey("zyke_status_pump_work", keys.work, T("keymap:pumpWork"), function() sendKey("work", true) end, function() if (workDown) then sendKey("work", false) end end)

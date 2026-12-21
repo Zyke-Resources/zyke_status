@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "患者がいなくなった。", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "患者がチューブを引き抜いた。", type = "error"},
     ["pumpInterrupted"] = {msg = "胃洗浄が中断された。", type = "error"},
+    ["pumpIdle"] = {msg = "胃洗浄を長く放置したため、中止されました。", type = "error"},
     ["pumpStopped"] = {msg = "チューブが抜かれ、胃洗浄は止まった。", type = "info"},
     ["pumpDone"] = {msg = "胃洗浄が終わった。", type = "success"},
     ["pumpDonePatient"] = {msg = "チューブが抜かれた。喉が焼けるが、胃は空っぽだ。", type = "success"},

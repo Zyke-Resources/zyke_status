@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "Der Patient ist weg.", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "Der Patient hat den Schlauch herausgezogen.", type = "error"},
     ["pumpInterrupted"] = {msg = "Die Magenspülung wurde unterbrochen.", type = "error"},
+    ["pumpIdle"] = {msg = "Die Magenspülung blieb zu lange liegen und wurde abgebrochen.", type = "error"},
     ["pumpStopped"] = {msg = "Der Schlauch ist draußen, die Magenspülung ist vorbei.", type = "info"},
     ["pumpDone"] = {msg = "Magenspülung abgeschlossen.", type = "success"},
     ["pumpDonePatient"] = {msg = "Der Schlauch ist draußen. Dein Hals brennt, aber dein Magen ist leer.", type = "success"},

@@ -46,6 +46,8 @@ Config.Treatment = {
         reach = 2.5,
         -- Seconds the patient has to answer, a patient who is down or overdosed is not asked
         requestTimeout = 20,
+        -- Seconds a medic may leave the work undone on a patient who is down before the pump ends by itself
+        idleSeconds = 60,
         -- Seconds of holding the work key for each step
         tubeSeconds = 6.0,
         pourSeconds = 3.0,

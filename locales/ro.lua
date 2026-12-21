@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "Pacientul nu mai este aici.", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "Pacientul și-a smuls tubul.", type = "error"},
     ["pumpInterrupted"] = {msg = "Spălătura gastrică a fost întreruptă.", type = "error"},
+    ["pumpIdle"] = {msg = "Ai lăsat spălătura gastrică prea mult timp și s-a oprit.", type = "error"},
     ["pumpStopped"] = {msg = "Tubul a fost scos, spălătura s-a oprit.", type = "info"},
     ["pumpDone"] = {msg = "Spălătura gastrică s-a încheiat.", type = "success"},
     ["pumpDonePatient"] = {msg = "Tubul a fost scos. Te arde gâtul, dar stomacul e gol.", type = "success"},

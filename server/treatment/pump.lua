@@ -25,6 +25,7 @@
 ---@field gagAt? integer @ GetGameTimer() the next gag's tell shows
 ---@field gagHitAt? integer @ GetGameTimer() the gag itself comes
 ---@field taken table<string, number> @ Status points taken out, by substance
+---@field activeAt integer @ GetGameTimer() the medic last worked, or the patient was last awake
 
 local settings = Config.Treatment.stomachPump
 local clips = PumpProps.clips
@@ -51,6 +52,7 @@ local pourMs = math.floor(settings.pourSeconds * 1000)
 local charcoalMs = math.floor(settings.charcoalSeconds * 1000)
 local drainMs = math.floor(settings.drainSeconds * 1000)
 local slipMs = math.floor(settings.gagSlip * 1000)
+local idleMs = math.floor(settings.idleSeconds * 1000)
 
 -- The held steps and how long each is held
 local holdTargets = {tube = tubeMs, pour = pourMs, charcoal = charcoalMs}
@@ -65,12 +67,14 @@ local medicNotices = {
     gone = "pumpPatientGone",
     patientStopped = "pumpPatientPulledAway",
     interrupted = "pumpInterrupted",
+    idle = "pumpIdle",
 }
 local patientNotices = {
     tooFar = "pumpStopped",
     unreachable = "pumpStopped",
     interrupted = "pumpStopped",
     medicStopped = "pumpStopped",
+    idle = "pumpStopped",
 }
 
 ---@type table<integer, PumpSession> @ By medic
@@ -471,6 +475,13 @@ local function monitor(session)
 
         local step = session.step
 
+        -- A patient who is down can not pull the tube out, so a medic who leaves them there does not keep them
+        if (session.awake or session.holdFrom or session.busyUntil > now) then
+            session.activeAt = now
+        elseif (now - session.activeAt >= idleMs) then
+            return endSession(session, "idle")
+        end
+
         if (session.busyUntil > now) then goto continue end
 
         if (step == "drain") then
@@ -541,6 +552,7 @@ local function runSession(session)
     if (not useKit(session)) then return endSession(session, "noKit") end
 
     session.step = "tube"
+    session.activeAt = GetGameTimer()
 
     publish(session)
     monitor(session)
@@ -600,6 +612,7 @@ function StartStomachPump(medicId, patientId, options)
         act = 0,
         gag = 0,
         taken = {},
+        activeAt = GetGameTimer(),
     }
 
     sessions[medic] = session
@@ -673,6 +686,7 @@ RegisterNetEvent("zyke_status:PumpKey", function(sessionId, key, isDown)
     local session = sessions[source]
     if (not session or session.id ~= sessionId) then return end
     if (session.busyUntil > GetGameTimer()) then return end
+    if (isDown == true) then session.activeAt = GetGameTimer() end
 
     if (key == "work" and holdTargets[session.step]) then return onWork(session, isDown == true) end
     if (isDown ~= true) then return end

@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "Patienten är borta.", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "Patienten drog ut slangen.", type = "error"},
     ["pumpInterrupted"] = {msg = "Magpumpningen avbröts.", type = "error"},
+    ["pumpIdle"] = {msg = "Magpumpningen lämnades för länge och avbröts.", type = "error"},
     ["pumpStopped"] = {msg = "Slangen är ute, magpumpningen avbröts.", type = "info"},
     ["pumpDone"] = {msg = "Magpumpningen är klar.", type = "success"},
     ["pumpDonePatient"] = {msg = "Slangen är ute. Det bränner i halsen, men magen är tom.", type = "success"},

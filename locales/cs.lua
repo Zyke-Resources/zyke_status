@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "Pacient je pryč.", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "Pacient si hadičku vytrhl.", type = "error"},
     ["pumpInterrupted"] = {msg = "Výplach žaludku byl přerušen.", type = "error"},
+    ["pumpIdle"] = {msg = "Výplach žaludku zůstal příliš dlouho bez práce, takže skončil.", type = "error"},
     ["pumpStopped"] = {msg = "Hadička je venku, výplach skončil.", type = "info"},
     ["pumpDone"] = {msg = "Výplach žaludku je hotový.", type = "success"},
     ["pumpDonePatient"] = {msg = "Hadička je venku. Pálí tě v krku, ale žaludek máš prázdný.", type = "success"},

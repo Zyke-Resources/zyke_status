@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "O paciente desapareceu.", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "O paciente arrancou o tubo.", type = "error"},
     ["pumpInterrupted"] = {msg = "A lavagem ao estômago foi interrompida.", type = "error"},
+    ["pumpIdle"] = {msg = "Deixou a lavagem ao estômago parada demasiado tempo e ela parou.", type = "error"},
     ["pumpStopped"] = {msg = "O tubo saiu, a lavagem parou.", type = "info"},
     ["pumpDone"] = {msg = "Lavagem ao estômago concluída.", type = "success"},
     ["pumpDonePatient"] = {msg = "O tubo saiu. A garganta arde, mas o estômago está vazio.", type = "success"},

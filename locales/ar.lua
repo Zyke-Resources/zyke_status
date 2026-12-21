@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "المريض لم يعد هنا.", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "سحب المريض الأنبوب.", type = "error"},
     ["pumpInterrupted"] = {msg = "تمت مقاطعة غسل المعدة.", type = "error"},
+    ["pumpIdle"] = {msg = "تُرك غسل المعدة دون عمل لفترة طويلة، فتوقف.", type = "error"},
     ["pumpStopped"] = {msg = "أُخرج الأنبوب، وتوقف غسل المعدة.", type = "info"},
     ["pumpDone"] = {msg = "انتهى غسل المعدة.", type = "success"},
     ["pumpDonePatient"] = {msg = "أُخرج الأنبوب. حلقك يحترق، لكن معدتك فارغة.", type = "success"},

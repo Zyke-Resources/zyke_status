@@ -413,6 +413,7 @@ return {
     ["pumpPatientGone"] = {msg = "Paciento nebėra.", type = "error"},
     ["pumpPatientPulledAway"] = {msg = "Pacientas ištraukė vamzdelį.", type = "error"},
     ["pumpInterrupted"] = {msg = "Skrandžio plovimas nutrauktas.", type = "error"},
+    ["pumpIdle"] = {msg = "Skrandžio plovimas per ilgai liko be priežiūros ir buvo sustabdytas.", type = "error"},
     ["pumpStopped"] = {msg = "Vamzdelis ištrauktas, plovimas sustabdytas.", type = "info"},
     ["pumpDone"] = {msg = "Skrandžio plovimas baigtas.", type = "success"},
     ["pumpDonePatient"] = {msg = "Vamzdelis ištrauktas. Gerklę degina, bet skrandis tuščias.", type = "success"},
