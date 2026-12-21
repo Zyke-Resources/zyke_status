@@ -26,6 +26,7 @@
 ---@field gagHitAt? integer @ GetGameTimer() the gag itself comes
 ---@field taken table<string, number> @ Status points taken out, by substance
 ---@field activeAt integer @ GetGameTimer() the medic last worked, or the patient was last awake
+---@field pressedAt table<string, integer> @ GetGameTimer() of the last press of each of the medic's keys
 
 local settings = Config.Treatment.stomachPump
 local clips = PumpProps.clips
@@ -46,6 +47,9 @@ local gagHitMs = 900
 
 -- Milliseconds of ping counted back at most from a key's time
 local maxLeadMs = 150
+
+-- Milliseconds between two presses of one key, so a spamming client can not flood the state bag
+local pressGapMs = 200
 
 local tubeMs = math.floor(settings.tubeSeconds * 1000)
 local pourMs = math.floor(settings.pourSeconds * 1000)
@@ -613,6 +617,7 @@ function StartStomachPump(medicId, patientId, options)
         gag = 0,
         taken = {},
         activeAt = GetGameTimer(),
+        pressedAt = {},
     }
 
     sessions[medic] = session
@@ -686,11 +691,19 @@ RegisterNetEvent("zyke_status:PumpKey", function(sessionId, key, isDown)
     local session = sessions[source]
     if (not session or session.id ~= sessionId) then return end
     if (session.busyUntil > GetGameTimer()) then return end
-    if (isDown == true) then session.activeAt = GetGameTimer() end
+    if (key ~= "work" and key ~= "drain" and key ~= "charcoal" and key ~= "finish") then return end
+
+    -- A release only ends a hold that is on, so only presses are limited
+    if (isDown == true) then
+        local now = GetGameTimer()
+        if (now - (session.pressedAt[key] or -pressGapMs) < pressGapMs) then return end
+
+        session.pressedAt[key] = now
+        session.activeAt = now
+    end
 
     if (key == "work" and holdTargets[session.step]) then return onWork(session, isDown == true) end
     if (isDown ~= true) then return end
-    if (key ~= "work" and key ~= "drain" and key ~= "charcoal" and key ~= "finish") then return end
 
     -- Stopping early is a press of finish in every step the tube is in, the tube comes out
     if (key == "finish" and session.step ~= "choose") then return endSession(session, "medicStopped") end
