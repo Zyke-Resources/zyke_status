@@ -12,6 +12,47 @@ The idea of this resource was manifested by our current developments for zyke_co
 
 We have a first iteration of an installation guide available in our documentation, found [here](https://docs.zykeresources.com/free-resources/status/setup). If there is anything missing, or it doesn't work properly, don't hesitate to contact us on Discord and we will swiftly resolve it.
 
+## Installation
+
+**Needs:** `oxmysql`, the newest `zyke_lib` (update it together with zyke_status) and ESX, QBCore, Qbox or Kora.
+
+**Optional:** `zyke_sounds` for the cough, retch and reaction sounds, `zyke_toxlab` for lab tests in rehab (without it the rehab menu has a body check instead) and `zyke_mushrooms` for the charcoal tub prop of the stomach pump.
+
+1. Remove `esx_status` if you run it, zyke_status provides it.
+2. Start zyke_status after `oxmysql`, your framework, `zyke_lib` and, if you use it, `zyke_sounds`, and before the resources that use it:
+
+```cfg
+ensure oxmysql
+ensure es_extended # or qb-core
+ensure zyke_lib
+ensure zyke_status
+```
+
+3. There is no SQL file to import. On start zyke_status creates the tables `zyke_status`, `zyke_status_effects`, `zyke_status_looks` and, with rehab on, `zyke_status_rehab`, and adds new columns to a table an older version made.
+4. For the [stomach pump](#stomach-pump), add the items in `extras/items/` to your inventory. Without the kit item zyke_status prints a warning on every start: add it, set `Config.Treatment.stomachPump.enabled = false`, or set `items.kit = false` and start pumps from your own script.
+5. Check `shared/config.lua` and `shared/treatment.lua`: the treatment jobs are `ambulance` and the one rehab place is Pillbox Hill.
+
+| Command | Who | What it does |
+| --- | --- | --- |
+| `/stress` | Everyone | Shows their own stress |
+| `/rehab` | Everyone | A doctor manages patients, a patient sees their own course, see [Rehab](#rehab) |
+| `/heal`, `/healing [id]` | `command`, `admin`, `superadmin`, `owner` | Heals a player's statuses |
+| `/status_freeze [id]` | `command`, `admin`, `superadmin`, `owner` | Pauses a player's statuses, run it again to resume |
+| `/effectcreator`, `/statuseditor`, `/status:editor`, `/statusadmin` | `command`, `admin`, `superadmin`, `owner` | Opens the [Effect Creator](#effect-creator) |
+| `/status`, `/stat <primary> <secondary> <add\|remove> <amount>` | `command` | Changes your own statuses, for testing |
+| `/status_clear`, `/sclear [id]` | `command` | Resets a player's statuses |
+| `/status_save` | `command` | Saves your own statuses now |
+
+`/heal`, `/status_freeze`, `/stress`, `/rehab` and the Effect Creator commands are only registered when no other resource already has the name, unless `overwrite = true` for them in the config.
+
+## Updating from 1.0.0
+
+What changes on a server, also one without any of our drug resources:
+
+-   **Highs now add addiction**, from every resource that adds a `high`, such as a joint from `zyke_smoking` or your own script. With the shipped numbers heavy use brings withdrawal, see [Addiction from use](#addiction-from-use). `Config.AddictionUse.enabled = false` in `statuses/addiction/config.lua` turns it off.
+-   **Treatment is new:** the `/rehab` command, the `zyke_status_rehab` table, the `stomach_pump_kit` and `activated_charcoal` items, and key bindings to answer a treatment (`Y`, `U`) and to work the pump (`E`, `G`, `H`, `X`), which players can rebind.
+-   The `zyke_status` table gets a `queued_doses` column.
+
 ## Links
 
 -   [Discord](https://discord.zykeresources.com)
@@ -530,10 +571,198 @@ local heat = exports.zyke_status:GetBodyHeat()
 
 `Player(plyId).state["zyke_status:hold"]` mirrors the active hold type for any client or server script to read.
 
-# Planned TODO
+# Developer reference
 
-## Outside Use
--	Elevate the documentation & exports for outside use of the resource. Currently it's difficult to get started with just the guidance of our documentation for developers wanting to integrate this into their own resources.
+Every export and event, by side. Server IDs are `plyId`. A status is named by a list `{primary, secondary}`: `hunger`, `thirst`, `stress`, `drunk`, `caffeine`, `cold`, `fumes` and `poisoning` have no secondary (`{"stress"}`), while `high` and `addiction` take the substance (`{"high", "cocaine"}`). Values run from 0 to 100. `hunger` and `thirst` count down from 100 (full).
+
+Changing or reading a player who has no character loaded does nothing and answers with zero or nothing.
+
+## Changing statuses (server)
+
+```lua
+exports.zyke_status:AddToStatus(plyId, names, amount, skipEnsuring?, isSwallowed?, isUse?)
+exports.zyke_status:AddSwallowedDose(plyId, names, amount)
+exports.zyke_status:QueueDose(plyId, names, amount, options?) -- boolean
+exports.zyke_status:RemoveFromStatus(plyId, names, amount, skipEnsuring?)
+exports.zyke_status:SetStatusValue(plyId, names, value, skipEnsuring?)
+exports.zyke_status:AutoToStatus(plyId, names, amount, skipEnsuring?) -- adds, or removes when negative
+exports.zyke_status:BulkAction(plyId, {{"add", names, amount}, {"remove", names, amount}, {"set", names, value}})
+exports.zyke_status:ResetStatuses(plyId) -- back to the starting values
+exports.zyke_status:SoftResetStatuses(plyId) -- what a heal resets, addiction levels stay
+exports.zyke_status:HealPlayer(plyId) -- soft reset, ends an overdose and tells the client
+exports.zyke_status:FreezeStatus(plyId) -- statuses stop changing by themselves, kept per character
+exports.zyke_status:UnfreezeStatus(plyId)
+exports.zyke_status:AddDirectEffect(plyId, {{name = "walkingStyle", value = "move_m@drunk@a", duration = 30}}, activationThreshold?)
+```
+
+-   `skipEnsuring`: leave it `false` or out. `true` skips creating a substance the player has never had.
+-   `AddDirectEffect` runs player effects for a time without any status, by the effect names in [Effect Types](#effect-types) and `walkingStyle`, `screenEffect`, `movementSpeed` and the rest of the threshold keys. `duration` is in seconds. `activationThreshold` holds them back until that many seconds of effects are stacked, `"prev"` keeps the one set before.
+
+### Give a drug effect
+
+```lua
+-- A line of cocaine: the high, the body record and the addiction all follow
+exports.zyke_status:AddToStatus(plyId, {"high", "cocaine"}, 20.0)
+```
+
+### Swallowed, or a use
+
+The fifth argument of `AddToStatus` says whether the dose went down the throat, where a [stomach pump](#stomach-pump) can still reach it: `true`, `false`, or nothing to leave it to `Config.Treatment.stomach.swallowed`. The sixth is `false` for a high that is not a use of its own, such as what a product is cut with, which then adds no [addiction](#addiction-from-use).
+
+```lua
+-- A THC edible: swallowed
+exports.zyke_status:AddSwallowedDose(plyId, {"high", "thc"}, 30.0)
+-- A snorted line of something that is swallowed by default
+exports.zyke_status:AddToStatus(plyId, {"high", "mdma"}, 20.0, false, false)
+-- The amphetamine a line was cut with: in the blood, but not a use
+exports.zyke_status:AddToStatus(plyId, {"high", "amphetamine"}, 4.0, false, false, false)
+```
+
+### A dose that lands later
+
+`QueueDose` takes `{delay, ramp, swallowed, isUse}`: seconds before anything lands, seconds it then builds up over (each at most 3600), and the two flags above. It answers `false` when the player has no statuses loaded or the status or amount is not one. With no delay and no ramp the dose lands at once. See [Doses that land later](#doses-that-land-later).
+
+```lua
+if (GetResourceMetadata("zyke_status", "zyke_delayed_doses", 0) == "yes") then
+    exports.zyke_status:QueueDose(plyId, {"high", "mdma"}, 25.0, {delay = 45, swallowed = true})
+end
+```
+
+## Reading statuses (server)
+
+```lua
+exports.zyke_status:GetStatus(plyId, names) -- number, 0.0 when they don't have it
+exports.zyke_status:GetRawStatus(plyId, names) -- the stored entry ({value = ...}, or {addiction, value}), and whether it exists
+exports.zyke_status:GetAllRawStatuses(plyId) -- every status: {high = {values = {cocaine = {value = 20.0}}}, ...}
+exports.zyke_status:HasStatus("poisoning") -- whether this server has the status type
+exports.zyke_status:GetHunger(plyId) -- also GetThirst, GetStress, GetDrunk
+exports.zyke_status:IsAddicted(plyId, "cocaine") -- addicted, addiction level
+exports.zyke_status:IsPlayerFrozen(plyId) -- boolean
+exports.zyke_status:GetFrozenPlayers() -- {[plyId] = {plyId, identifier, frozenAt}}
+```
+
+### The stomach, the blood and addiction
+
+```lua
+-- Status points still in the stomach, by substance, such as {ghb = 12.4}
+local stomach = exports.zyke_status:GetStomachContents(plyId)
+
+-- What a test would find now, by the body record, see Body record for the curve
+local cocaine = exports.zyke_status:GetBodyLevel(plyId, "cocaine", {halfLife = 12})
+
+-- What is affecting them now
+local high = exports.zyke_status:GetStatus(plyId, {"high", "cocaine"})
+
+local isAddicted, level = exports.zyke_status:IsAddicted(plyId, "cocaine")
+```
+
+The other body record exports, `GetDoseLog`, `GetBodyLevels`, `ComputeBodyLevel`, `ComputeBodyLevels` and `ClearDoseLog`, are under [Body record](#exports-for-developers).
+
+## Treatment and overdoses (server)
+
+```lua
+exports.zyke_status:StartStomachPump(medicId, patientId, {needsJob = true, needsKit = true, kitSlot = nil}) -- started, reason
+exports.zyke_status:StopStomachPump(plyId) -- boolean
+exports.zyke_status:IsPumping(plyId) -- boolean
+
+exports.zyke_status:EnrolRehab(plyId, "stay" | "visits", {place = "pillbox", doctorId = doctorId}) -- enrolled, reason
+exports.zyke_status:CheckInRehab(plyId) -- checked in, reason
+exports.zyke_status:DischargeRehab(plyIdOrIdentifier) -- boolean
+exports.zyke_status:RecordRehabTest(plyIdOrIdentifier, kind, positive, takenAt?, substances?) -- number of uses found
+exports.zyke_status:GetRehab(plyIdOrIdentifier) -- course or nil, care active
+exports.zyke_status:IsInRehab(plyIdOrIdentifier) -- boolean
+
+exports.zyke_status:IsOverdosed(plyId) -- boolean
+exports.zyke_status:GetOverdose(plyId) -- {status, kind, since} or nil
+exports.zyke_status:GetOverdoseLoad(plyId) -- 1.0 and over is an overdose
+exports.zyke_status:ReviveOverdose(plyId) -- false when they were not overdosed
+exports.zyke_status:WakePlayer(plyId) -- ends a slump or blackout, false when in neither
+```
+
+The reason of a refused pump or check-in is a locale key, show it with your own `Z.notify` or translate it. `EnrolRehab` answers `notLoaded`, `badMode`, `noPlayer`, `enrolled` or `badPlace`, and enrols without asking the player.
+
+### Register a rehab test
+
+A lab script of your own reports each test once it has a result, with the time the sample was taken. `kind` is `"urine"`, `"blood"`, `"card"` or `"record"` and sets how far back it sees (`rehab.revealHours`). `substances` lists what the test found, leave it out when your test does not name them.
+
+```lua
+local found = exports.zyke_status:RecordRehabTest(identifier, "urine", true, takenAt, {"cocaine"})
+```
+
+## Client exports
+
+```lua
+exports.zyke_status:GetRawStatus(names) -- the player's own entry, and whether it exists
+exports.zyke_status:GetAllRawStatuses()
+exports.zyke_status:GetHunger() -- also GetThirst, GetStress, GetDrunk
+exports.zyke_status:GetHighPhase("lsd") -- phase, felt value
+exports.zyke_status:IsOverdosed()
+exports.zyke_status:GetActiveHold() -- "slump", "blackout", "overdose" or nil
+exports.zyke_status:EndSlump() -- boolean
+exports.zyke_status:GetBodyHeat()
+exports.zyke_status:AddToStat("health" | "armor", amount, max?) -- fractions of a point add up and apply once whole
+```
+
+The screen effect exports (`AddVisual`, `SetVisual`, `RemoveVisual`, `GetVisuals`) are under [Developer Exports](#developer-exports).
+
+The player effects behind the statuses can also be queued by hand. Each entry has a key (an effect such as `walkingStyle` or `movementSpeed`) and an id of your own, and the strongest entry of a key wins:
+
+```lua
+exports.zyke_status:AddToQueue("walkingStyle", "my_resource", nil, "move_m@drunk@a") -- errors when the id is already queued
+exports.zyke_status:UpdateQueueValue("walkingStyle", "my_resource", "move_m@buzzed")
+exports.zyke_status:RemoveFromQueue("walkingStyle", "my_resource")
+exports.zyke_status:RemoveFromQueueBulk({{"walkingStyle", "my_resource"}, {"swerve", "my_resource"}})
+exports.zyke_status:ClearEffectQueueKey("walkingStyle") -- every entry of the key, other resources' too
+exports.zyke_status:GetExistingQueueKeys()
+```
+
+## Events
+
+Server, listen with `AddEventHandler`:
+
+| Event | Arguments | When |
+| --- | --- | --- |
+| `zyke_status:OnStomachPumped` | `patientId, medicId, taken, flushes, charcoalGiven` | A pump ends after at least one flush or the charcoal. `taken` is status points by substance |
+| `zyke_status:OnRehabEnrolled` | `identifier, plyId, course` | A course starts |
+| `zyke_status:OnRehabDischarged` | `identifier, reason, course` | A course ends: `completed`, `expired` or `discharged` |
+| `zyke_status:OnRehabUseFound` | `identifier, testKind, found, course` | A test finds use during a course |
+| `zyke_status:OnOverdose` | `plyId, statusName, kind` | An overdose starts |
+| `zyke_status:OnOverdoseEnd` | `plyId, reason` | It ends: `revived`, `recovered`, `healed`, `reset`, `died`, `left` or `dropped` |
+| `zyke_status:OnPlayerStatusFrozen` | `plyId` | Statuses freeze, also when a frozen character loads |
+| `zyke_status:OnPlayerStatusUnfrozen` | `plyId` | They resume, or the frozen character logs out |
+
+`TriggerEvent("zyke_status:ReviveOverdose", plyId)` on the server revives an overdose.
+
+Client, listen with `AddEventHandler`:
+
+| Event | Arguments | When |
+| --- | --- | --- |
+| `zyke_status:OnStatusFetched` | | The character's statuses have arrived |
+| `zyke_status:OnDirectEffectsUpdated` | `effects, removed, totalDuration, activationThreshold` | The direct effects change |
+| `zyke_status:OnPlayerStatusFrozen`, `zyke_status:OnPlayerStatusUnfrozen` | | As above, for this player |
+| `zyke_status:OnOverdose` | `statusName, kind` | This player overdoses |
+| `zyke_status:OnOverdoseEnd` | `reason` | It ends |
+| `zyke_status:OnQueueUpdated` | | The effect queue changes |
+| `zyke_status:OnVisualsReady` | | The visual layer is ready again after a restart |
+
+With `backwardsCompatibility` on, the `esx_status` events (`esx_status:set`, `add`, `remove` and `getStatus`, on the 0 to 1000000 scale) and the QBCore hunger, thirst and stress events and metadata work as they did.
+
+## Adding a new substance
+
+Any name under `high` works at once with the fallback settings: `AddToStatus(plyId, {"high", "blue_magic"}, 25.0)`. To give it its own:
+
+1. Settings: duplicate a drug in the [Effect Creator](#effect-creator), or add `Config.Status.high["blue_magic"]` in `statuses/high/config.lua`.
+2. Addiction: `Config.AddictionUse.drugs.blue_magic = {points = 4.0, dose = 20.0}` in `statuses/addiction/config.lua`, else it never addicts.
+3. Overdose: `["high.blue_magic"] = {at = 100.0, kind = "depressant"}` in `Config.Overdose.substances` (`shared/drug_effects.lua`), else it never overdoses by itself.
+4. Swallowed: add it to `Config.Treatment.stomach.swallowed` when every dose of it is eaten or drunk.
+5. As a product with `zyke_drugs_core` metadata, add the name to `ZykeDrugs.substances`, see its README.
+6. To have `zyke_toxlab` find it, add it to its `Config.Substances`, see its README.
+
+## Older versions
+
+zyke_status 1.0.0 and older ignore the fifth and sixth arguments of `AddToStatus`, and do not have `AddSwallowedDose`, `QueueDose`, `GetStomachContents`, the treatment exports or their events. Calling a missing export errors, so a resource that also runs on an older server checks `GetResourceMetadata("zyke_status", "zyke_delayed_doses", 0) == "yes"` first.
+
+# Planned TODO
 
 ## More Statuses
 -   Anxiety, pains and whatnot that is suggested or thought of will be added in the near future.
