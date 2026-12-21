@@ -655,7 +655,8 @@ end
 
 exports("StopStomachPump", StopStomachPump)
 
--- The nearest other player in reach of the medic, the server picks the patient itself
+-- The player in reach of the medic to pump, the server picks them itself: the nearest one who is down or overdosed,
+-- else the nearest
 ---@param medicId integer
 ---@return integer? patientId
 local function findPatient(medicId)
@@ -663,7 +664,7 @@ local function findPatient(medicId)
     if (medicPed == 0) then return nil end
 
     local coords, bucket = GetEntityCoords(medicPed), GetPlayerRoutingBucket(medicId)
-    local closestId, closestDistance = nil, settings.reach
+    local closestId, closestDistance, isClosestAwake = nil, settings.reach, true
 
     for _, player in ipairs(GetPlayers()) do
         local plyId = tonumber(player) --[[@as integer]]
@@ -672,7 +673,12 @@ local function findPatient(medicId)
         if (plyId ~= medicId and ped ~= 0 and GetPlayerRoutingBucket(plyId) == bucket) then
             local distance = #(GetEntityCoords(ped) - coords)
 
-            if (distance <= closestDistance) then closestId, closestDistance = plyId, distance end
+            if (distance <= settings.reach) then
+                local awake = isAwake(plyId)
+                local isBetter = awake == isClosestAwake and distance <= closestDistance or (isClosestAwake and not awake)
+
+                if (isBetter) then closestId, closestDistance, isClosestAwake = plyId, distance, awake end
+            end
         end
     end
 
