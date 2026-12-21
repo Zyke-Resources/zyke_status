@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "Nikt nie jest wystarczająco blisko, by go leczyć.", type = "error"},
     ["pumpBusy"] = {msg = "Jedno z was jest już zajęte płukaniem żołądka.", type = "error"},
     ["pumpCantNow"] = {msg = "Nie możesz teraz tego zrobić.", type = "error"},
+    ["pumpInVehicle"] = {msg = "Żadne z was nie może siedzieć w pojeździe.", type = "error"},
     ["pump:title"] = "Płukanie żołądka",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "Wprowadzać rurkę",

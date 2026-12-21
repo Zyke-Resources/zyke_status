@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "Er is niemand dichtbij genoeg om te behandelen.", type = "error"},
     ["pumpBusy"] = {msg = "Een van jullie is al bezig met een maagspoeling.", type = "error"},
     ["pumpCantNow"] = {msg = "Dat kun je nu niet doen.", type = "error"},
+    ["pumpInVehicle"] = {msg = "Geen van jullie mag in een voertuig zitten.", type = "error"},
     ["pump:title"] = "Maagspoeling",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "Slang inbrengen",

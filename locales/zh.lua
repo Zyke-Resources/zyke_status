@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "附近没有可以治疗的人。", type = "error"},
     ["pumpBusy"] = {msg = "你们中有人已经在洗胃了。", type = "error"},
     ["pumpCantNow"] = {msg = "你现在不能这样做。", type = "error"},
+    ["pumpInVehicle"] = {msg = "你们两人都不能在载具里。", type = "error"},
     ["pump:title"] = "洗胃",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "插入管子",

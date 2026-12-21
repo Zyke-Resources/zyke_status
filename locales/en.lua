@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "Nobody is close enough to treat.", type = "error"},
     ["pumpBusy"] = {msg = "One of you is already busy with a stomach pump.", type = "error"},
     ["pumpCantNow"] = {msg = "You can't do that right now.", type = "error"},
+    ["pumpInVehicle"] = {msg = "Neither of you can be in a vehicle.", type = "error"},
     ["pump:title"] = "Stomach pump",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "Feed the tube",

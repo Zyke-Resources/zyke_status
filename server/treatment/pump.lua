@@ -576,7 +576,11 @@ local function getStartRefusal(medicId, patientId, needsJob, needsKit)
     if (IsPumpBusy(medicId) or IsPumpBusy(patientId)) then return "pumpBusy" end
     if (Z.isPlayerDead(medicId)) then return "pumpCantNow" end
     if (needsKit and settings.items.kit and not Z.hasItem(medicId, settings.items.kit, 1)) then return "pumpNoKit" end
-    if (getStopReason(medicId, patientId, settings.reach)) then return "pumpTooFar" end
+
+    local stopReason = getStopReason(medicId, patientId, settings.reach)
+    if (stopReason == "tooFar") then return "pumpTooFar" end
+    if (stopReason == "gone") then return "pumpNoPatient" end
+    if (stopReason) then return "pumpInVehicle" end
 
     return nil
 end

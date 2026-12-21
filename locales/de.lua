@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "Niemand ist nah genug für eine Behandlung.", type = "error"},
     ["pumpBusy"] = {msg = "Einer von euch ist schon mit einer Magenspülung beschäftigt.", type = "error"},
     ["pumpCantNow"] = {msg = "Das kannst du gerade nicht tun.", type = "error"},
+    ["pumpInVehicle"] = {msg = "Keiner von euch darf in einem Fahrzeug sitzen.", type = "error"},
     ["pump:title"] = "Magenspülung",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "Schlauch einführen",

@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "Personne n'est assez près pour être soigné.", type = "error"},
     ["pumpBusy"] = {msg = "L'un de vous est déjà occupé par un lavage d'estomac.", type = "error"},
     ["pumpCantNow"] = {msg = "Tu ne peux pas faire ça maintenant.", type = "error"},
+    ["pumpInVehicle"] = {msg = "Aucun de vous ne doit être dans un véhicule.", type = "error"},
     ["pump:title"] = "Lavage d'estomac",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "Introduire le tube",

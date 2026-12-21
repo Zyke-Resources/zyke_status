@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "Nu e nimeni destul de aproape pentru tratament.", type = "error"},
     ["pumpBusy"] = {msg = "Unul dintre voi este deja ocupat cu o spălătură gastrică.", type = "error"},
     ["pumpCantNow"] = {msg = "Nu poți face asta acum.", type = "error"},
+    ["pumpInVehicle"] = {msg = "Niciunul dintre voi nu poate fi într-un vehicul.", type = "error"},
     ["pump:title"] = "Spălătură gastrică",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "Introdu tubul",

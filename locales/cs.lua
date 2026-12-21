@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "Nikdo není dost blízko, abys ho ošetřil.", type = "error"},
     ["pumpBusy"] = {msg = "Jeden z vás už je zaneprázdněn výplachem žaludku.", type = "error"},
     ["pumpCantNow"] = {msg = "Teď to udělat nemůžeš.", type = "error"},
+    ["pumpInVehicle"] = {msg = "Ani jeden z vás nesmí sedět ve vozidle.", type = "error"},
     ["pump:title"] = "Výplach žaludku",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "Zavádět hadičku",

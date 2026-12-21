@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "Ingen är tillräckligt nära för att behandlas.", type = "error"},
     ["pumpBusy"] = {msg = "En av er är redan upptagen med en magpumpning.", type = "error"},
     ["pumpCantNow"] = {msg = "Det kan du inte göra just nu.", type = "error"},
+    ["pumpInVehicle"] = {msg = "Ingen av er får sitta i ett fordon.", type = "error"},
     ["pump:title"] = "Magpumpning",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "För ner slangen",

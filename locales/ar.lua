@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "لا يوجد أحد قريب بما يكفي لعلاجه.", type = "error"},
     ["pumpBusy"] = {msg = "أحدكما منشغل بالفعل بغسل معدة.", type = "error"},
     ["pumpCantNow"] = {msg = "لا يمكنك فعل ذلك الآن.", type = "error"},
+    ["pumpInVehicle"] = {msg = "لا يمكن أن يكون أي منكما داخل مركبة.", type = "error"},
     ["pump:title"] = "غسل المعدة",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "إدخال الأنبوب",

@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "ไม่มีใครอยู่ใกล้พอให้รักษา", type = "error"},
     ["pumpBusy"] = {msg = "หนึ่งในพวกคุณกำลังล้างท้องอยู่แล้ว", type = "error"},
     ["pumpCantNow"] = {msg = "ตอนนี้คุณทำแบบนั้นไม่ได้", type = "error"},
+    ["pumpInVehicle"] = {msg = "พวกคุณทั้งคู่ต้องไม่อยู่ในยานพาหนะ", type = "error"},
     ["pump:title"] = "ล้างท้อง",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "สอดสาย",

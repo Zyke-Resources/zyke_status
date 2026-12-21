@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "Nessuno è abbastanza vicino da curare.", type = "error"},
     ["pumpBusy"] = {msg = "Uno di voi è già impegnato in una lavanda gastrica.", type = "error"},
     ["pumpCantNow"] = {msg = "Non puoi farlo adesso.", type = "error"},
+    ["pumpInVehicle"] = {msg = "Nessuno dei due può stare in un veicolo.", type = "error"},
     ["pump:title"] = "Lavanda gastrica",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "Inserire il tubo",

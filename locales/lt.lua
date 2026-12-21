@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "Niekas nėra pakankamai arti gydymui.", type = "error"},
     ["pumpBusy"] = {msg = "Vienas iš jūsų jau užsiėmęs skrandžio plovimu.", type = "error"},
     ["pumpCantNow"] = {msg = "Dabar to padaryti negali.", type = "error"},
+    ["pumpInVehicle"] = {msg = "Nė vienas iš jūsų negali būti transporto priemonėje.", type = "error"},
     ["pump:title"] = "Skrandžio plovimas",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "Kišti vamzdelį",

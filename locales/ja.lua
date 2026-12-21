@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "処置できる距離に誰もいない。", type = "error"},
     ["pumpBusy"] = {msg = "どちらかがすでに胃洗浄の最中だ。", type = "error"},
     ["pumpCantNow"] = {msg = "今はそれができない。", type = "error"},
+    ["pumpInVehicle"] = {msg = "二人とも車から降りている必要がある。", type = "error"},
     ["pump:title"] = "胃洗浄",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "チューブを入れる",

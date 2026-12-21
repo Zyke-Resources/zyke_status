@@ -426,6 +426,7 @@ return {
     ["pumpNoPatient"] = {msg = "Tedavi edecek kadar yakında kimse yok.", type = "error"},
     ["pumpBusy"] = {msg = "İkinizden biri zaten mide yıkamayla meşgul.", type = "error"},
     ["pumpCantNow"] = {msg = "Bunu şu an yapamazsın.", type = "error"},
+    ["pumpInVehicle"] = {msg = "İkiniz de araçta olmamalısınız.", type = "error"},
     ["pump:title"] = "Mide yıkama",
     ["pump:held"] = "%s / %s s",
     ["pump:key:feed"] = "Tüpü ilerlet",
