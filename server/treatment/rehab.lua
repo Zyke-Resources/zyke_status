@@ -272,20 +272,38 @@ local function startCourse(plyId, mode, place, doctorId)
     return course
 end
 
+-- A list of substance names as the set recordTest reads, nil when a lab does not say what it found
+---@param names any
+---@return table<string, boolean>? substances
+local function toSet(names)
+    if (type(names) ~= "table") then return nil end
+
+    local substances = {}
+
+    for i = 1, #names do
+        substances[names[i]] = true
+    end
+
+    return substances
+end
+
 -- Marks the course's doses in the window before a sample as found, and keeps the test
 ---@param course RehabCourse
 ---@param kind RehabTestKind
 ---@param takenAt integer
 ---@param positive boolean
+---@param substances? table<string, boolean> @ Only doses of these are found, every dose when left out
 ---@return integer found
-local function recordTest(course, kind, takenAt, positive)
+local function recordTest(course, kind, takenAt, positive, substances)
     local from = takenAt - settings.revealHours[kind] * 3600 / timeScale
     local found = 0
 
     for i = 1, #course.relapses do
         local relapse = course.relapses[i]
 
-        if (positive and not relapse.found and relapse.time >= from and (relapse.first or relapse.time) <= takenAt) then
+        local isNamed = not substances or substances[relapse.name] == true
+
+        if (positive and isNamed and not relapse.found and relapse.time >= from and (relapse.first or relapse.time) <= takenAt) then
             relapse.found = kind
             found += 1
         end
@@ -705,7 +723,17 @@ Z.callback.register("zyke_status:RehabAction", function(plyId, action, identifie
     if (notice) then Z.notify(plyId, notice, detail) end
 end)
 
--- A printed lab report of a patient's blood or urine
+-- Whether a substance a report names counts as use in a course
+---@param name string
+---@return boolean isUse
+local function isUse(name)
+    if (name == "drunk") then return settings.countAlcohol end
+
+    return name ~= "caffeine"
+end
+
+-- A printed lab report of a patient's blood or urine. zyke_toxlab names the substances behind each row that found
+-- something, a report without the names counts every dose in its window
 ---@param report table @ ToxReportRecord
 AddEventHandler("zyke_toxlab:OnReportPrinted", function(report)
     if (type(report) ~= "table" or (report.sampleType ~= "blood" and report.sampleType ~= "urine")) then return end
@@ -713,30 +741,45 @@ AddEventHandler("zyke_toxlab:OnReportPrinted", function(report)
     local course = courses[report.donor]
     if (not course or type(report.takenAt) ~= "number" or report.takenAt < course.enrolledAt) then return end
 
-    local isPositive = false
+    local isPositive, isVague = false, false
+    local substances = {}
     local sections = report.analysis and report.analysis.sections or {}
 
     for i = 1, #sections do
         local section = sections[i]
-        local counts = section.kind == "screen" or section.kind == "confirm" or section.kind == "special" or (section.kind == "alcohol" and settings.countAlcohol)
+        -- Read for a report without the names, the general panel is not a drug test there
+        local isCounted = section.kind == "screen" or section.kind == "confirm" or section.kind == "special" or (section.kind == "alcohol" and settings.countAlcohol)
 
-        if (counts) then
-            for j = 1, #(section.rows or {}) do
-                local row = section.rows[j]
+        for j = 1, #(section.rows or {}) do
+            local row = section.rows[j]
 
-                -- A screen row says positive, the other rows say detected
-                if (row.detected == true or row.result == "positive") then isPositive = true end
+            -- A screen row says positive, the other rows say detected
+            if (row.detected ~= true and row.result ~= "positive") then goto continue end
+
+            if (type(row.substances) == "table") then
+                for k = 1, #row.substances do
+                    if (isUse(row.substances[k])) then
+                        substances[row.substances[k]] = true
+                        isPositive = true
+                    end
+                end
+            elseif (isCounted) then
+                isPositive, isVague = true, true
             end
+
+            ::continue::
         end
     end
 
-    recordTest(course, report.sampleType, report.takenAt, isPositive)
+    recordTest(course, report.sampleType, report.takenAt, isPositive, not isVague and substances or nil)
 end)
 
 -- A dip card read on a patient's urine
 ---@param sampleId string
 ---@param positive table<string, boolean>
-AddEventHandler("zyke_toxlab:OnInstantRead", function(sampleId, positive)
+---@param readerId integer
+---@param names? string[] @ The substances behind the positive strips, an older zyke_toxlab leaves it out
+AddEventHandler("zyke_toxlab:OnInstantRead", function(sampleId, positive, readerId, names)
     if (not isLabRunning()) then return end
 
     local sample = exports["zyke_toxlab"]:GetSample(sampleId)
@@ -751,7 +794,7 @@ AddEventHandler("zyke_toxlab:OnInstantRead", function(sampleId, positive)
         if (isStripPositive) then isPositive = true end
     end
 
-    recordTest(course, "card", sample.takenAt, isPositive)
+    recordTest(course, "card", sample.takenAt, isPositive, toSet(names))
 end)
 
 -- Enrols a player without asking, for a script that asked them itself. place is a Config place id, the first place
@@ -809,12 +852,13 @@ end)
 ---@param kind RehabTestKind
 ---@param positive boolean
 ---@param takenAt? integer @ os.time() of the sample, now when left out
+---@param substances? string[] @ The zyke_status names the test found, only their doses are found. Any when left out
 ---@return integer found
-exports("RecordRehabTest", function(target, kind, positive, takenAt)
+exports("RecordRehabTest", function(target, kind, positive, takenAt, substances)
     local course = findCourse(target)
     if (not course or not settings.revealHours[kind]) then return 0 end
 
-    return recordTest(course, kind, tonumber(takenAt) or os.time(), positive == true)
+    return recordTest(course, kind, tonumber(takenAt) or os.time(), positive == true, toSet(substances))
 end)
 
 -- A copy of a course with everything in it, found and hidden use alike, by player or character identifier

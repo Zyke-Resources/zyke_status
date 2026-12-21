@@ -170,7 +170,9 @@ patient standing with them (who is asked first), see every patient's progress, c
 who runs `/rehab` sees their own course.
 
 **Relapses.** The doctor does not see a dose when it happens. A drug test of the patient finds the doses of the course
-taken in the test's window before the sample (`revealHours`, divided by the body record's `timeScale` like the tests):
+taken in the test's window before the sample (`revealHours`, divided by the body record's `timeScale` like the tests),
+and only of the substances the test found: a positive cannabis screen does not show cocaine use. zyke_toxlab names them
+on every report and card; an older version does not, and then a positive test finds every dose in its window:
 
 - With zyke_toxlab, every printed urine or blood report and every dip card read on an enrolled patient counts. Nothing
   has to be set up: zyke_status listens to `zyke_toxlab:OnReportPrinted` and `zyke_toxlab:OnInstantRead`. A positive
@@ -185,7 +187,8 @@ found. Another lab script reports its tests with `RecordRehabTest`.
 exports.zyke_status:EnrolRehab(plyId, "visits", {place = "pillbox", doctorId = doctorId}) -- without asking, the script asked
 exports.zyke_status:DischargeRehab(plyIdOrIdentifier)
 exports.zyke_status:CheckInRehab(plyId) -- the gap between check-ins still holds
-exports.zyke_status:RecordRehabTest(plyIdOrIdentifier, "urine", isPositive, takenAt) -- "urine", "blood", "card" or "record"
+-- "urine", "blood", "card" or "record". The list of substances found is optional, without it every dose in the window is
+exports.zyke_status:RecordRehabTest(plyIdOrIdentifier, "urine", isPositive, takenAt, {"cocaine"})
 local course, careActive = exports.zyke_status:GetRehab(plyIdOrIdentifier) -- found and hidden doses alike
 exports.zyke_status:IsInRehab(plyIdOrIdentifier)
 
