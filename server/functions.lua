@@ -328,7 +328,7 @@ exports("HasStatus", HasStatus)
 ---@param statusNames StatusNames
 ---@param amount number
 ---@param skipEnsuring? boolean @Only use if you have a pool with ensured players
----@param isSwallowed? boolean @ Taken by mouth, the body record keeps it in the stomach until it is absorbed
+---@param isSwallowed? boolean @ Taken by mouth, the body record keeps it in the stomach until it is absorbed. False for a dose that never went down the throat, nil leaves it to Config.Treatment.stomach.swallowed
 function AddToStatus(plyId, statusNames, amount, skipEnsuring, isSwallowed)
     if (Cache.statuses[plyId] == nil) then return end
 

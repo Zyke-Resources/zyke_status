@@ -53,6 +53,8 @@ A dose taken by mouth sits in the stomach before it reaches the blood, and a sto
 -   Every dose of a substance in `Config.Treatment.stomach.swallowed` (`shared/treatment.lua`), by default alcohol, lean, GHB, benzodiazepines, MDMA, 2C-B and psilocybin.
 -   Any other dose given through `exports.zyke_status:AddSwallowedDose(plyId, statusNames, amount)`, which is `AddToStatus` for a pill or an edible of a drug that is also smoked or snorted.
 
+A resource that knows a dose did not go down the throat, such as a snorted line of a substance in that list, says so with `AddToStatus(plyId, statusNames, amount, false, false)`. The fourth argument is `skipEnsuring`, the fifth is whether the dose was swallowed: `true`, `false`, or nothing to leave it to the list. `zyke_drugs_core` sets it from the product's form.
+
 `absorbMinutes` says how many real minutes a swallowed dose takes to reach the blood: a third of it is still in the stomach at half that time, and none at the end. Status values and effects are not delayed by it; it only decides what a pump can still remove.
 
 ```lua

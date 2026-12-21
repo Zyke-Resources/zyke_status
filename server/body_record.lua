@@ -101,7 +101,7 @@ end
 ---@param plyId PlayerId
 ---@param statusNames StatusNames
 ---@param amount number
----@param isSwallowed? boolean @ Taken by mouth, also when the substance is not in Config.Treatment.stomach.swallowed
+---@param isSwallowed? boolean @ Whether it went through the stomach, nil leaves it to Config.Treatment.stomach.swallowed
 function RecordDose(plyId, statusNames, amount, isSwallowed)
     if (roundAmount(amount) <= 0.0) then return end
 
@@ -114,7 +114,7 @@ function RecordDose(plyId, statusNames, amount, isSwallowed)
     local name = Cache.existingStatuses[primary].multi and (statusNames[2] or primary) or primary
     local now = os.time()
 
-    isSwallowed = isSwallowed or stomach.swallowed[name] == true
+    if (isSwallowed == nil) then isSwallowed = stomach.swallowed[name] == true end
 
     pruneDoseLog(log, now)
 
@@ -126,7 +126,11 @@ function RecordDose(plyId, statusNames, amount, isSwallowed)
         if (dose.name == name and (dose.swallowed ~= nil) == isSwallowed) then
             dose.amount = roundAmount(dose.amount + amount)
 
-            if (isSwallowed) then dose.swallowed = roundAmount(dose.swallowed + amount) end
+            if (isSwallowed) then
+                -- A pump's share only applies to what was in the stomach then, not to what is swallowed after it
+                dose.swallowed = roundAmount(dose.swallowed * (dose.keep or 1.0) + amount)
+                dose.keep = nil
+            end
 
             return
         end
