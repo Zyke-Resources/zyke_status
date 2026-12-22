@@ -51,7 +51,7 @@ A git clone has no `nui/`: run `pnpm install && pnpm build` in `nui_source/` fir
 
 What changes on a server, also one without any of our drug resources:
 
--   **Highs now add addiction**, from every resource that adds a `high`, such as a joint from `zyke_smoking` or your own script. With the shipped numbers heavy use brings withdrawal, see [Addiction from use](#addiction-from-use). `Config.AddictionUse.enabled = false` in `statuses/addiction/config.lua` turns it off.
+-   **Highs add addiction while `zyke_drugs_core` is started**, from every resource that adds a `high`, such as a joint from `zyke_smoking` or your own script. Without `zyke_drugs_core` highs add none, as before. With the shipped numbers heavy use brings withdrawal, see [Addiction from use](#addiction-from-use). `Config.AddictionUse.enabled = false` in `statuses/addiction/config.lua` turns it off.
 -   **Treatment is new:** the `/rehab` command, the `zyke_status_rehab` table, the `stomach_pump_kit` and `activated_charcoal` items, and key bindings to answer a treatment (`Y`, `U`) and to work the pump (`E`, `G`, `H`, `X`), which players can rebind.
 -   The `zyke_status` table gets a `queued_doses` column.
 
@@ -174,12 +174,12 @@ zyke_status does not see characters being deleted. On ESX, esx_multicharacter de
 
 # Addiction from use
 
-Using a drug adds to its addiction. Every `high` dose counts, whether it came from `zyke_drugs_core`, `zyke_smoking`, `zyke_lean` or another resource. The numbers are `Config.AddictionUse` in `statuses/addiction/config.lua`: per drug, `points` is what one normal dose adds (0 never addicts) and `dose` is the high that counts as one normal dose. `enabled = false` turns it all off.
+While `zyke_drugs_core` is started, using a drug adds to its addiction. Without it a `high` adds none, and only the addiction other resources add themselves counts. With it every `high` dose counts, whether it came from `zyke_drugs_core`, `zyke_smoking`, `zyke_lean` or another resource. The numbers are `Config.AddictionUse` in `statuses/addiction/config.lua`: per drug, `points` is what one normal dose adds (0 never addicts) and `dose` is the high that counts as one normal dose. `enabled = false` turns it all off.
 
 -   **It counts uses, not calls.** Points follow the size of the dose, so a joint smoked over ten puffs or an edible building up counts once, a weak dose counts for less and a strong one for more. Doses of one drug within `sittingSeconds` (180) are one sitting, which counts at most `mostUses` (2) normal doses.
 -   **Not a use:** a high added with `false` as the sixth argument of `AddToStatus` (or `isUse = false` in `QueueDose`). `zyke_drugs_core` passes it for the cuts in a product and for bench dust and fumes.
--   **A resource that adds the addiction itself**, such as `zyke_consumables`' `nicotine`, `cocaine` and `lsd` rewards, is noticed the first time it does, and its highs of that drug add nothing on top. Its own amounts apply.
--   **A stomach pump** gives back the points of what it takes out of the stomach, and a dose pumped before it landed never adds any.
+-   **A resource that adds the addiction itself**, such as `zyke_consumables`' `nicotine` and `cocaine` rewards, is noticed the first time it does, and its highs of that drug add nothing on top. Its own amounts apply.
+-   **A stomach pump** gives back the points of what it takes out of the stomach, and a dose pumped before it landed never adds any. It does so too when `zyke_drugs_core` has stopped since.
 -   Drugs not in the list, such as nicotine or ketamine, add nothing by themselves.
 
 With the shipped numbers and the addiction thresholds and drain above them in the same file:

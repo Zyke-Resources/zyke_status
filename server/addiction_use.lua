@@ -1,6 +1,7 @@
 -- A use of a drug adds to its addiction, by the numbers in Config.AddictionUse. AddToStatus hands every high dose over,
 -- whether zyke_drugs_core, zyke_smoking, zyke_lean or another resource gave it, and the points follow how much of a
--- normal dose it was, so a use split into puffs or a slow build up counts once
+-- normal dose it was, so a use split into puffs or a slow build up counts once. Counts only while zyke_drugs_core is
+-- started, points given before it stopped can still be refunded
 
 local stomach = Config.Treatment.stomach
 
@@ -45,6 +46,7 @@ end
 function CountDrugUse(plyId, name, amount, isSwallowed)
     local settings = Config.AddictionUse
     if (not settings or not settings.enabled or not (amount > 0.0)) then return end
+    if (not Z.isResourceStarted("zyke_drugs_core")) then return end
 
     local drug = settings.drugs[name]
     if (not drug or not ((drug.points or 0.0) > 0.0 and (drug.dose or 0.0) > 0.0)) then return end

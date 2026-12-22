@@ -144,6 +144,8 @@ Config.Status.addiction = {
 -- What using a drug adds to its addiction. points is what one normal dose adds, 0 never addicts, and dose is the high
 -- that counts as one normal dose: a weaker dose adds less, a stronger one more. A drug not listed here adds nothing by
 -- itself, and neither does a resource that adds the addiction of its drug itself, such as zyke_consumables' cocaine
+-- Only counted while zyke_drugs_core is started, without it a high never adds addiction. What another resource adds
+-- itself works either way
 Config.AddictionUse = {
     enabled = true,
     -- Doses of one drug within this many seconds are one sitting, which counts at most mostUses normal doses
