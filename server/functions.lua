@@ -51,7 +51,7 @@ local stressStateBagLastUpdated = {}
 local stressStateBagPending = {}
 
 ---@param plyId PlayerId
-RegisterNetEvent("zyke_lib:OnCharacterLogout", function(plyId)
+AddEventHandler("zyke_lib:OnCharacterLogout", function(plyId)
     esxSetMethodUpdateInterval[plyId] = nil
     qbSetMethodUpdateInterval[plyId] = nil
     stressStateBagLastUpdated[plyId] = nil

@@ -162,9 +162,8 @@ RegisterNetEvent("zyke_status:StopReactionSound", function(queueId)
 end)
 
 -- Cleanup on character logout
-RegisterNetEvent("zyke_lib:OnCharacterLogout", function()
-    local plyId = source
-
+---@param plyId PlayerId
+AddEventHandler("zyke_lib:OnCharacterLogout", function(plyId)
     if (activeSounds[plyId]) then
         if (hasSounds) then
             for queueId, soundId in pairs(activeSounds[plyId]) do
