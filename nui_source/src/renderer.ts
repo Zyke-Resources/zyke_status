@@ -1,14 +1,15 @@
 import type { Frame } from "./compose";
 import { createGameTexture, createPlainTexture } from "./gl/gameTexture";
 import { bindQuad, createProgram, createTarget, deleteTarget, halfFloatType, type Program, type Target } from "./gl/program";
-import { blurSource, downSource, finalSource, noiseSource, pictureSource, probeSource, radialSource } from "./gl/shaders";
+import { blurSource, cleanSource, downSource, finalSource, noiseSource, pictureSource, probeSource, radialSource } from "./gl/shaders";
 import { createTimer } from "./gl/timer";
 import { createVariants, type Part, type Variants } from "./gl/variants";
 import { hasPicture, needsGame, withoutPicture, type Colour } from "./params";
 
-// The passes of one frame: small buffers with the noise, the pull towards the middle and the blur, then the warped
-// picture, its grade and the overlays straight onto the canvas. Only a look with trails needs the picture in a buffer of
-// the full size first, to smear the next frame with. Each pass runs only when a knob it draws is set
+// The passes of one frame: a copy of the game's picture without holes, small buffers with the noise, the pull towards
+// the middle and the blur, then the warped picture, its grade and the overlays straight onto the canvas. Only a look with
+// trails needs the picture in a buffer of the full size first, to smear the next frame with. Each pass runs only when a
+// knob it draws is set
 
 export interface DrawOptions {
     // The game's picture may be read this frame
@@ -61,6 +62,8 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
     const noiseType = halfFloatType(gl);
     const smallNoise = noiseType === null ? "" : "#define SMALL_NOISE\n";
     const noise = noiseType === null ? null : createProgram(gl, noiseSource);
+    // A picture of ours never has holes
+    const clean = sample ? null : createProgram(gl, cleanSource);
     const picture = createProgram(gl, smallNoise + pictureSource);
     const down = createProgram(gl, downSource);
     const blur = createProgram(gl, blurSource);
@@ -75,6 +78,11 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
     gl.disable(gl.BLEND);
 
     const gameTexture = sample ? createPlainTexture(gl) : createGameTexture(gl);
+    // What the passes read, the clean copy while a look needs the game's picture
+    let gamePic = gameTexture;
+    const cleans: [Target | null, Target | null] = [null, null];
+    let cleanIndex = 0;
+    let hadClean = false;
     const pics: [Target | null, Target | null] = [null, null];
     let picIndex = 0;
     let hadTrails = false;
@@ -117,6 +125,27 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
 
+    const drawClean = () => {
+        if (!clean) return;
+
+        const { width, height } = canvas;
+        const prev = cleans[1 - cleanIndex];
+        const current = fit(cleans[cleanIndex], width, height);
+        const goesOn = hadClean && prev !== null && prev.width === width && prev.height === height;
+
+        cleans[cleanIndex] = current;
+
+        gl.useProgram(clean.program);
+        bindTexture(0, gameTexture, clean, "uGame");
+        bindTexture(1, goesOn ? prev!.texture : gameTexture, clean, "uPrev");
+        gl.uniform1f(clean.uniform("uHasPrev"), goesOn ? 1 : 0);
+        drawTo(current, width, height);
+
+        gamePic = current.texture;
+        hadClean = true;
+        cleanIndex = 1 - cleanIndex;
+    };
+
     // The drift's and the flowing pattern's noise, both in one small buffer
     const drawNoise = (frame: Frame, aspect: number, drift: boolean, veins: boolean) => {
         if (!noise || noiseType === null || (!drift && !veins)) return;
@@ -136,7 +165,7 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
 
     // Any texture will do for a look that reads no noise
     const bindNoise = (program: Program) => {
-        if (noise) bindTexture(2, noiseTarget ? noiseTarget.texture : gameTexture, program, "uNoise");
+        if (noise) bindTexture(2, noiseTarget ? noiseTarget.texture : gamePic, program, "uNoise");
     };
 
     const drawPull = (frame: Frame) => {
@@ -146,7 +175,7 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
         pull = fit(pull, width, height);
 
         gl.useProgram(radial.program);
-        bindTexture(0, gameTexture, radial, "uGame");
+        bindTexture(0, gamePic, radial, "uGame");
         gl.uniform1f(radial.uniform("uRadial"), frame.params.radial);
         drawTo(pull, width, height);
     };
@@ -156,8 +185,8 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
         const p = frame.params;
         const u = program.uniform;
 
-        bindTexture(0, gameTexture, program, "uGame");
-        bindTexture(3, p.radial > 0 && pull ? pull.texture : gameTexture, program, "uPull");
+        bindTexture(0, gamePic, program, "uGame");
+        bindTexture(3, p.radial > 0 && pull ? pull.texture : gamePic, program, "uPull");
         bindNoise(program);
         gl.uniform2f(u("uAspect"), aspect, 1);
         gl.uniform1f(u("uTime"), frame.clock);
@@ -183,7 +212,7 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
 
         gl.useProgram(picture.program);
         setScene(picture, frame, aspect);
-        bindTexture(1, goesOn ? prev!.texture : gameTexture, picture, "uPrev");
+        bindTexture(1, goesOn ? prev!.texture : gamePic, picture, "uPrev");
         gl.uniform1f(picture.uniform("uTrails"), goesOn ? (frame.params.trails * trailKeep) ** (frame.seconds / trailStep) : 0);
         drawTo(current, width, height);
 
@@ -202,7 +231,7 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
 
         gl.useProgram(picture.program);
         setScene(picture, frame, aspect);
-        bindTexture(1, gameTexture, picture, "uPrev");
+        bindTexture(1, gamePic, picture, "uPrev");
         gl.uniform1f(picture.uniform("uTrails"), 0);
         drawTo(softPic, width, height);
 
@@ -264,7 +293,7 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
             setScene(program, frame, aspect);
         }
 
-        bindTexture(1, blurred ? blurred.texture : gameTexture, program, "uBlur");
+        bindTexture(1, blurred ? blurred.texture : gamePic, program, "uBlur");
         gl.uniform1f(u("uPicture"), options.game ? 1 : 0);
         gl.uniform1f(u("uBlurAmt"), blurred ? Math.min(1, p.blur * 1.15) : 0);
         gl.uniform2f(u("uAspect"), aspect, 1);
@@ -318,7 +347,15 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
             const trails = warps && frame.params.trails > 0.002;
             const blurs = warps && frame.params.blur > 0.002;
             const timing = options.timed === true && timer.begin();
-            let source: WebGLTexture | null = warps ? null : gameTexture;
+
+            if (game) {
+                drawClean();
+            } else {
+                gamePic = gameTexture;
+                hadClean = false;
+            }
+
+            let source: WebGLTexture | null = warps ? null : gamePic;
             let blurred: Target | null = null;
 
             drawNoise(frame, aspect, warps && frame.params.drift > 0, drawn.params.pattern > 0 && drawn.patternStyle < 0.99);
@@ -363,6 +400,8 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
             return pixels;
         },
         release: () => {
+            deleteTarget(gl, cleans[0]);
+            deleteTarget(gl, cleans[1]);
             deleteTarget(gl, pics[0]);
             deleteTarget(gl, pics[1]);
             deleteTarget(gl, softPic);
@@ -372,6 +411,10 @@ export const createRenderer = (canvas: HTMLCanvasElement, { size, sample }: Rend
             deleteTarget(gl, noiseTarget);
             deleteTarget(gl, probeTarget);
 
+            cleans[0] = null;
+            cleans[1] = null;
+            gamePic = gameTexture;
+            hadClean = false;
             pics[0] = null;
             pics[1] = null;
             softPic = null;

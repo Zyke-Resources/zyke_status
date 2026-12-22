@@ -71,6 +71,26 @@ void main() {
     gl_FragColor = vec4(drift, veins, 1.0);
 }`;
 
+// A copy of the game's picture without the holes in it. The picture is sometimes handed over before the graphics card is
+// done with it, and what is missing reads as blocks of pure black. A pixel that turns pure black keeps its last colour
+// for one draw, one that is still black in the next is black in the game too. Alpha 0 marks a pixel that was kept
+export const cleanSource = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uGame;
+uniform sampler2D uPrev;
+uniform float uHasPrev;
+void main() {
+    vec4 col = vec4(texture2D(uGame, vUv).rgb, 1.0);
+
+    if (uHasPrev > 0.5 && col.r + col.g + col.b <= 0.0) {
+        vec4 prev = texture2D(uPrev, vUv);
+        if (prev.a > 0.5) col = vec4(prev.rgb, 0.0);
+    }
+
+    gl_FragColor = col;
+}`;
+
 // The pull towards the middle: 8 readings of the game's picture on the way there. They smear the picture anyway, so a
 // buffer of half the size does for them
 export const radialSource = `
