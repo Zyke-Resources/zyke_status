@@ -7,6 +7,7 @@ local settings = Config.Overdose
 ---@field status string @ The status that tipped the player over, ex. "high.ghb"
 ---@field kind string @ "depressant" or "stimulant"
 ---@field since OsTime
+---@field pumpFinished? boolean @ A stomach pump finished, the wait for help has yet to count it
 
 ---@type table<PlayerId, OverdoseState>
 local overdosed = {}
@@ -98,11 +99,22 @@ AddEventHandler("zyke_status:ReviveOverdose", function(plyId)
     ReviveOverdose(plyId)
 end)
 
+-- Leaves the medic time to help after a finished stomach pump, see Config.Overdose.pumpGrace
+---@param plyId PlayerId
+function NoteFinishedPump(plyId)
+    local state = overdosed[plyId]
+    if (not state) then return end
+
+    state.pumpFinished = true
+end
+
 -- What happens to a downed player nobody helped in time
 ---@param plyId PlayerId
 ---@param since OsTime
 local function waitForHelp(plyId, since)
     local left, holdLeft = settings.waitForHelp, settings.pumpHold or 180
+    local grace = settings.pumpGrace or 60
+    local graceLeft = grace
     local lastAt = os.time()
 
     CreateThread(function()
@@ -122,6 +134,15 @@ local function waitForHelp(plyId, since)
                 holdLeft -= passed
             else
                 left -= passed
+            end
+
+            -- What all pumps together add is capped, so pumping again and again can't stretch the wait either
+            if (state.pumpFinished) then
+                local added = math.min(math.max(grace - math.max(left, 0), 0), graceLeft)
+
+                left = math.max(left, 0) + added
+                graceLeft -= added
+                state.pumpFinished = nil
             end
         end
 

@@ -230,6 +230,8 @@ local function endSession(session, reason)
     if (session.flushes == 0 and not session.charcoalGiven) then return end
 
     if (reason == "done") then
+        NoteFinishedPump(session.patient)
+
         Z.notify(session.medic, "pumpDone")
         Z.notify(session.patient, "pumpDonePatient")
     end

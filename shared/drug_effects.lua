@@ -190,6 +190,9 @@ Config.Overdose = {
     waitForHelp = 300,
     -- Seconds in total a stomach pump can hold that wait, counted over every pump of the same overdose
     pumpHold = 180,
+    -- Seconds the wait has left at least once a stomach pump is finished, so the medic can still get the patient up. All
+    -- pumps of the same overdose together add at most this many
+    pumpGrace = 60,
     -- What happens when nobody helped in time: "kill" hands them to your death script, "recover" lets them come to
     afterWaiting = "kill",
     -- The same when zyke_lib found no death script on the server, then nobody could revive them
