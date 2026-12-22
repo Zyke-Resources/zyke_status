@@ -1,14 +1,12 @@
--- Fetches from database and sets the cache
----@param plyId PlayerId
-function EnsureDirectEffectsFromDatabase(plyId)
-	local identifier = Z.getIdentifier(plyId)
-	if (not identifier) then return end
-
+-- Fetches a character's direct effects from the database
+---@param identifier CharacterIdentifier
+---@return table<QueueKey, DirectEffect[]>
+function FetchDirectEffects(identifier)
 	local directCalls = MySQL.scalar.await("SELECT direct_effects FROM zyke_status WHERE identifier = ?", {identifier})
-	local decoded = directCalls and json.decode(directCalls) or {}
 
-	Z.debug("[DirectEffects] Loaded direct effects from database for", plyId)
-	Cache.directEffects[plyId] = decoded
+	Z.debug("[DirectEffects] Loaded direct effects from database for", identifier)
+
+	return directCalls and json.decode(directCalls) or {}
 end
 
 ---@param plyId PlayerId

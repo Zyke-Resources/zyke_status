@@ -4,50 +4,56 @@
 -- Hoisting this, gets populated once the base values have been registered
 local baseValues = {}
 
----@param plyId PlayerId
-local function ensureBaseStatusValues(plyId)
-    Cache.statuses[plyId] = Z.table.copy(baseValues)
-end
-
----@param plyId PlayerId
-local function fetchStatusFromDatabase(plyId)
-    local identifier = Z.getIdentifier(plyId)
-    if (not identifier) then return end
-
-    Z.debug("[FetchStatus] Fetching status from database for", plyId, identifier)
+-- The saved statuses over the base values, nil when nothing is saved
+---@param identifier CharacterIdentifier
+---@return table<StatusName, PlayerStatuses>?
+local function fetchStatusFromDatabase(identifier)
+    Z.debug("[FetchStatus] Fetching status from database for", identifier)
 
     local dbStatus = MySQL.scalar.await("SELECT data FROM zyke_status WHERE identifier = ?", {identifier})
     local decoded = dbStatus and json.decode(dbStatus)
+    if (not decoded) then return nil end
 
-    -- If nothing is saved, set to the default base values
-    if (not decoded) then return ResetStatuses(plyId) end
+    local statuses = Z.table.copy(baseValues)
 
-    -- If saved, apply the values
     for status in pairs(Cache.existingStatuses) do
-        if (not Cache.statuses[plyId][status]) then
-            Cache.statuses[plyId][status] = {values = {}}
-        end
+        statuses[status] = statuses[status] or {values = {}}
 
         if (decoded[status]) then
             for _status, statusData in pairs(decoded[status].values) do
-                Cache.statuses[plyId][status].values[_status] = statusData
+                statuses[status].values[_status] = statusData
             end
         end
     end
+
+    return statuses
 end
 
 ---@param plyId PlayerId
 local function initializePlayer(plyId)
     Z.debug("Attempting to initialize", plyId)
 
+    local identifier = Z.getIdentifier(plyId)
+    if (not identifier) then return end
+
     RestorePlayerFreezeStatus(plyId)
 
     -- Before the statuses exist, so no add can pass before the record is there to log it
     LoadDoseLog(plyId)
     LoadDelayedDoses(plyId)
-    ensureBaseStatusValues(plyId)
-    fetchStatusFromDatabase(plyId)
-    EnsureDirectEffectsFromDatabase(plyId)
+
+    -- Everything is read before the statuses exist, a save while a query runs or after one failed would write the base
+    -- values over the character's own
+    local directEffects = FetchDirectEffects(identifier)
+    local statuses = fetchStatusFromDatabase(identifier)
+
+    -- The player may have left or switched character while the queries ran
+    if (Z.getIdentifier(plyId) ~= identifier) then return end
+
+    Cache.directEffects[plyId] = directEffects
+    Cache.statuses[plyId] = statuses or Z.table.copy(baseValues)
+
+    if (not statuses) then ResetStatuses(plyId) end
 
     -- Only AddToStatus adds priority players, so loaded fast draining statuses would otherwise wait for the slow interval
     if (ShouldBePriorityPlayer(plyId)) then AddPriorityPlayer(plyId) end
