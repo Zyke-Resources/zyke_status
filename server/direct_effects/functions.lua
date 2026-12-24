@@ -45,7 +45,7 @@ end
 ---@param plyId PlayerId
 ---@param removedEffects QueueKey[]?
 ---@param activationThreshold? integer | "prev" @"prev" to keep, nil/0 to restore, integer to set
-local function syncDirectEffectsToClient(plyId, removedEffects, activationThreshold)
+function SyncDirectEffects(plyId, removedEffects, activationThreshold)
 	local formattedEffects, totalDuration = GetDirectEffectsForClient(plyId)
 
 	TriggerClientEvent("zyke_status:OnDirectEffectsUpdated", plyId, formattedEffects, removedEffects or {}, totalDuration, activationThreshold)
@@ -62,8 +62,6 @@ function AddDirectEffect(plyId, effects, activationThreshold)
 
 	-- When adding an effect, we may already have a similar one in here
 	-- Make sure that we merge them if so, to lessen the iterations needed
-
-	local plyEffects = Cache.directEffects[plyId]
 
 	-- We also sort the effects properly
 	for i = 1, #effects do
@@ -136,10 +134,10 @@ function AddDirectEffect(plyId, effects, activationThreshold)
 						-- If they're close enough to eachother, we merge them
 						if (canMergeValues(newVal, currVal)) then
 							local newDur = effect.duration + effects[i].duration
-
-							break
 							plyEffects[effects[i].name][j] = {value = newVal, duration = newDur}
 							hasAdded = true
+
+							break
 						end
 					elseif (newValType == "string") then
 						if (newVal == currVal) then
@@ -159,7 +157,7 @@ function AddDirectEffect(plyId, effects, activationThreshold)
 		::continue::
 	end
 
-	syncDirectEffectsToClient(plyId, nil, activationThreshold)
+	SyncDirectEffects(plyId, nil, activationThreshold)
 end
 
 exports("AddDirectEffect", AddDirectEffect)
@@ -181,12 +179,12 @@ CreateThread(function()
 
 			local queueKeysRemoved = {}
 			local plyEffects = Cache.directEffects[plyId]
-				-- Every effect runs at the same time, so each loses the whole interval
-				local toRemove = waitInterval / 1000
-
 
 			for queueKey, directEffectData in pairs(plyEffects) do
+				-- Every effect runs at the same time, so each loses the whole interval
+				local toRemove = waitInterval / 1000
 				local removedIdxs = 0
+
 				for i = 1, #directEffectData do
 					i = i - removedIdxs
 
@@ -210,7 +208,7 @@ CreateThread(function()
 			end
 
 			if (#queueKeysRemoved > 0) then
-				syncDirectEffectsToClient(plyId, queueKeysRemoved, "prev")
+				SyncDirectEffects(plyId, queueKeysRemoved, "prev")
 			end
 
 			::continuePlayer::

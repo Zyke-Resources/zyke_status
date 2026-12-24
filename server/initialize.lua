@@ -61,6 +61,9 @@ local function initializePlayer(plyId)
 
     SyncPlayerStatus(plyId, GetAllPrimaryStatuses())
 
+    -- The client may have asked for them while the queries ran, and got none
+    if (next(directEffects)) then SyncDirectEffects(plyId) end
+
     -- Naive init that runs after a while, to avoid timing issues
     -- This is for huds / systems that don't grab player data to initialize, and simply rely on events
     -- If we initialize at the same time, they may miss that window
