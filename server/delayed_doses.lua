@@ -1,6 +1,6 @@
 -- Doses that land later, such as a pill's onset or an edible building up. The resource giving one hands it over once, so
 -- a stomach pump reaches what has not landed yet, and a relog or a restart keeps it. It is saved with the statuses, and
--- the wait stands still while the character is offline
+-- the wait stands still while the character is offline or frozen
 
 local stomach = Config.Treatment.stomach
 local recordedStatuses = Config.Settings.bodyRecord.statuses
@@ -232,7 +232,20 @@ function UnloadDelayedDoses(plyId)
     isStored[plyId] = nil
 end
 
+-- Puts the doses off by the time the player's statuses stood still
+---@param plyId PlayerId
+---@param seconds integer
+local function holdBack(plyId, seconds)
+    local list = queued[plyId]
+
+    for i = 1, #list do
+        list[i].startsAt += seconds
+    end
+end
+
 CreateThread(function()
+    local lastBeat = os.time()
+
     while (true) do
         Wait(tickSeconds * 1000)
 
@@ -249,7 +262,15 @@ CreateThread(function()
             local plyId = players[i]
 
             -- A player who is leaving has no statuses, what is left stays for the next load
-            if (queued[plyId] and Cache.statuses[plyId]) then landDue(plyId, now) end
+            if (queued[plyId] and Cache.statuses[plyId]) then
+                if (IsPlayerFrozen(plyId)) then
+                    holdBack(plyId, now - lastBeat)
+                else
+                    landDue(plyId, now)
+                end
+            end
         end
+
+        lastBeat = now
     end
 end)

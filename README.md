@@ -116,7 +116,7 @@ A resource that delays a high, such as a pill's onset or an edible building up, 
 exports.zyke_status:QueueDose(plyId, {"high", "thc"}, 30.0, {delay = 90, ramp = 120, swallowed = true})
 ```
 
-`zyke_status` then adds it in small parts as they come due, each through `AddToStatus`, so the status, the record and the tests only ever see what has landed. Until then a swallowed one is in the stomach: `GetStomachContents` counts it, and a pump or the charcoal takes its share before it lands. The queue is saved with the character (column `queued_doses`, added on start), and the wait stands still while they are offline. `delay` and `ramp` are at most an hour. A server that runs resources made for an older `zyke_status` can check `GetResourceMetadata("zyke_status", "zyke_delayed_doses", 0) == "yes"` first; `zyke_drugs_core` does.
+`zyke_status` then adds it in small parts as they come due, each through `AddToStatus`, so the status, the record and the tests only ever see what has landed. Until then a swallowed one is in the stomach: `GetStomachContents` counts it, and a pump or the charcoal takes its share before it lands. The queue is saved with the character (column `queued_doses`, added on start), and the wait stands still while they are offline or their statuses are frozen. `delay` and `ramp` are at most an hour. A server that runs resources made for an older `zyke_status` can check `GetResourceMetadata("zyke_status", "zyke_delayed_doses", 0) == "yes"` first; `zyke_drugs_core` does.
 
 ## Size
 
