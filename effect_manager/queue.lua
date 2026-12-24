@@ -76,21 +76,21 @@ local funcs = {}
 
 -- Deep comparison for rich effect values
 -- Returns true if both represent the same effect with same metadata
----@param val1 RichEffectValue
----@param val2 RichEffectValue
+---@param val1 any
+---@param val2 any
 ---@return boolean
 local function richValuesEqual(val1, val2)
-    if (val1 == nil and val2 == nil) then return true end
-    if (val1 == nil or val2 == nil) then return false end
+    if (val1 == val2) then return true end
+    if (type(val1) ~= "table" or type(val2) ~= "table") then return false end
 
     -- Compare all fields in val1
     for k, v in pairs(val1) do
-        if (val2[k] ~= v) then return false end
+        if (not richValuesEqual(v, val2[k])) then return false end
     end
 
-    -- Compare all fields in val2 (catch extra fields)
-    for k, v in pairs(val2) do
-        if (val1[k] ~= v) then return false end
+    -- Catch extra fields in val2
+    for k in pairs(val2) do
+        if (val1[k] == nil) then return false end
     end
 
     return true
