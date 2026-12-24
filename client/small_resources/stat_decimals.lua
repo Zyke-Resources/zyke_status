@@ -18,17 +18,11 @@ function AddToStat(stat, amount, max)
 	if (not stats[stat]) then return end -- Make sure we can even process this stat
 	if (max) then max = math.floor(max) end -- If we don't floor, it will just set the value to the Gta max when using the natives with a decimal
 
-	local isPositive = amount > 0.0
+	-- The sum decides which way it rounds, a small loss can leave a larger gain positive
 	local newVal = stats[stat] + amount
+	local whole = newVal > 0.0 and math.floor(newVal) or math.ceil(newVal)
 
-	local decimal = newVal
-	if (not isPositive) then
-		decimal = newVal - math.ceil(newVal)
-	else
-		decimal = newVal - math.floor(newVal)
-	end
-
-	stats[stat] = decimal
+	stats[stat] = newVal - whole
 
 	-- If the value is between -1.0 and 1.0, we can't process it and just leave it for now
 	if (newVal < 1.0 and newVal > -1.0) then
@@ -46,8 +40,7 @@ function AddToStat(stat, amount, max)
 			return
 		end
 
-		local isNewValPositive = newVal > 0.0
-		local newHealth = currHealth + (isNewValPositive and math.floor(newVal) or math.ceil(newVal))
+		local newHealth = currHealth + whole
 
 		-- If we provide a max, and we can still apply the new value, make sure that we don't exceed the set max
 		if (max) then
@@ -66,8 +59,7 @@ function AddToStat(stat, amount, max)
 			return
 		end
 
-		local isNewValPositive = newVal > 0.0
-		local newArmor = currArmor + (isNewValPositive and math.floor(newVal) or math.ceil(newVal))
+		local newArmor = currArmor + whole
 
 		-- If we provide a max, and we can still apply the new value, make sure that we don't exceed the set max
 		if (max) then
@@ -75,7 +67,6 @@ function AddToStat(stat, amount, max)
 		end
 
 		SetPedArmour(ply, newArmor)
-		stats[stat] = decimal
 
 		return
 	end
