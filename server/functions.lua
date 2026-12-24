@@ -282,6 +282,7 @@ function SetStatusValue(plyId, statusNames, amount, skipEnsuring)
 
         -- All QB status actions are set, which they update instantly, so we'll mimic this
         if (qbActions and qbActions[statusNames[1]]) then Z.setPlayerMetadata(plyId, statusNames[1], newVal) end
+        if (IsStatusPriority(statusNames[1], statusNames[2])) then AddPriorityPlayer(plyId) end
 
         if (hasRemoved) then
             -- Setting a status higher is a dose of the difference

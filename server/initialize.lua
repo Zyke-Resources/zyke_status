@@ -55,7 +55,8 @@ local function initializePlayer(plyId)
 
     if (not statuses) then ResetStatuses(plyId) end
 
-    -- Only AddToStatus adds priority players, so loaded fast draining statuses would otherwise wait for the slow interval
+    -- Otherwise only adding to or setting a status adds priority players, and loaded fast draining statuses would wait
+    -- for the slow interval
     if (ShouldBePriorityPlayer(plyId)) then AddPriorityPlayer(plyId) end
 
     SyncPlayerStatus(plyId, GetAllPrimaryStatuses())

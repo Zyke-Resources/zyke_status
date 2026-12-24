@@ -49,13 +49,13 @@ function ShouldBePriorityPlayer(plyId)
 end
 
 ---@param primary PrimaryName
----@param secondary SecondaryName
+---@param secondary? SecondaryName @ The primary's own name for a status without substances
 ---@return boolean
 function IsStatusPriority(primary, secondary)
     local highPriority = highPriorityStatuses[primary]
     if (not highPriority) then return false end
 
-    return highPriority[secondary] or false
+    return highPriority[secondary or primary] or false
 end
 
 local baseInterval = Config.Settings.threadInterval.baseInterval
@@ -185,7 +185,7 @@ CreateThread(function()
     end
 
     -- Every non-priority interval, we refresh the priority players
-    -- This is the only way they are removed, after being added via AddToStatus
+    -- This is the only way they are removed, after being added via AddToStatus or SetStatusValue
     local function refreshPriorityPlayers()
         for plyId in pairs(priorityPlayers) do
             if (not ShouldBePriorityPlayer(plyId)) then
