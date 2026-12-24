@@ -58,6 +58,8 @@ let hidden = false;
 let creatorOpen = false;
 let forcedFallback = false;
 let renderer: Renderer | null | undefined;
+// Between losing the graphics context and getting it back nothing can be drawn or made
+let isContextLost = false;
 let running = false;
 let frameId = 0;
 let drawnAt = 0;
@@ -150,7 +152,7 @@ const tick = (frameAt: number) => {
 };
 
 const start = () => {
-    if (running || hidden || !hasLayers()) return;
+    if (running || hidden || isContextLost || !hasLayers()) return;
 
     running = true;
     canvas.style.display = "block";
@@ -270,11 +272,15 @@ window.addEventListener("message", (event: MessageEvent<Message>) => {
 
 canvas.addEventListener("webglcontextlost", (event) => {
     event.preventDefault();
+    isContextLost = true;
     stop();
     renderer = undefined;
 });
 
-canvas.addEventListener("webglcontextrestored", () => start());
+canvas.addEventListener("webglcontextrestored", () => {
+    isContextLost = false;
+    start();
+});
 
 if (import.meta.env.DEV) void import("./dev").then((dev) => dev.runDev(handle, getRenderer));
 
