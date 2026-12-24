@@ -516,6 +516,9 @@ end
 local function askPatient(session)
     if (not session.awake) then return "accept" end
 
+    -- The medic's client needs the session to be able to stop it
+    publish(session)
+
     local timeout = settings.requestTimeout * 1000
     local status, answer = Z.callback.request(session.patient, "zyke_status:AskPump", {timeout = timeout + 3000, status = true}, session.id, GetCharacterName(session.medic))
     if (not status or status.ok ~= true) then return GetPlayerPed(session.patient) == 0 and "gone" or "timeout" end

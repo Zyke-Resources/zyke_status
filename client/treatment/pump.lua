@@ -309,7 +309,8 @@ function OnPumpBag(medic, bag, previous)
         end
     end
 
-    if (bag.patient ~= myId) then return end
+    -- A patient who is still being asked is not on their knees yet
+    if (bag.patient ~= myId or bag.step == "request") then return end
 
     local isNew = not patientBag
 
