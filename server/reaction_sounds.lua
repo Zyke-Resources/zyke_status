@@ -3,9 +3,6 @@
 
 local hasSounds = GetResourceState("zyke_sounds") == "started" or GetResourceState("zyke_sounds") == "starting"
 
----@type table<string, { name: string | string[] | { male: string | string[], female: string | string[] }, volume: number, distance: number }>
-local soundRegistry = {}
-
 ---@type table<integer, table<string, string>> @ [playerId][queueId] = soundId
 local activeSounds = {}
 
@@ -13,45 +10,6 @@ local activeSounds = {}
 local lastReactionTime = {}
 
 local rateLimitMs = 500
-
--- Build the sound registry from all Config.Status threshold effects
--- queueIds in the effect_manager follow the pattern: "statusType.subName;thresholdIdx"
--- For non-multi statuses, the secondary can default to the primary name (ex. stress.stress instead of stress.base)
-function BuildReactionSounds()
-    soundRegistry = {}
-
-    for statusType, statusSettings in pairs(Config.Status) do
-        for subName, subConfig in pairs(statusSettings) do
-            if (subConfig.effect) then
-                for thresholdIdx, thresholdConfig in ipairs(subConfig.effect) do
-                    if (thresholdConfig.reaction and thresholdConfig.reaction.sound) then
-                        -- Register with the config key (ex. "stress.base;1")
-                        local queueId = statusType .. "." .. subName .. ";" .. thresholdIdx
-                        soundRegistry[queueId] = thresholdConfig.reaction.sound
-
-                        -- Also register with statusType as secondary (ex. "stress.stress;1")
-                        -- Non-multi statuses default secondary to primary name
-                        if (subName ~= statusType) then
-                            local altQueueId = statusType .. "." .. statusType .. ";" .. thresholdIdx
-                            soundRegistry[altQueueId] = thresholdConfig.reaction.sound
-                        end
-                    end
-                end
-            end
-        end
-    end
-
-    local count = 0
-
-    for k in pairs(soundRegistry) do
-        count = count + 1
-        Z.debug("Reaction sound registry:", k)
-    end
-
-    Z.debug("Reaction sound registry built with " .. count .. " entries.")
-end
-
-BuildReactionSounds()
 
 -- Reactions an admin tries in the effect creator, by their queue id
 ---@type table<string, table>
@@ -69,7 +27,33 @@ function AllowTriedReactionSound(queueId, sound, seconds)
     end)
 end
 
----@param soundConfig { name: string | string[] | { male: string | string[], female: string | string[] }, volume: number, distance: number }
+---@alias ReactionSound { name: string | string[] | { male: string | string[], female: string | string[] }, volume: number, distance: number }
+
+-- The sound the config gives a queued reaction, by the queue ids of effect_manager: "<status>.<substance>;<threshold>"
+-- for a status, with the base settings for an unknown substance, "combo.<name>" for a mix and "direct_effect:reaction"
+-- for a direct effect
+---@param plyId PlayerId
+---@param queueId string
+---@return ReactionSound?
+local function getReactionSound(plyId, queueId)
+    local reaction
+    local mix = queueId:match("^combo%.(.+)$")
+    local statusName, thresholdIdx = queueId:match("^(.+);(%d+)$")
+
+    if (queueId == "direct_effect:reaction") then
+        reaction = Cache.directEffects[plyId]?.reaction?[1]?.value
+    elseif (mix) then
+        reaction = Config.Combinations?[mix]?.effect?.reaction
+    elseif (statusName) then
+        local primary, secondary = SeparateStatusName(statusName)
+
+        reaction = GetStatusSettings(primary, secondary)?.effect?[tonumber(thresholdIdx)]?.reaction
+    end
+
+    return type(reaction) == "table" and reaction.sound or nil
+end
+
+---@param soundConfig ReactionSound
 ---@param gender string? @ "male" or "female"
 ---@return string? @ resolved file name
 local function resolveSoundFile(soundConfig, gender)
@@ -112,10 +96,10 @@ Z.callback.register("zyke_status:ReactionSound", function(plyId, queueId, action
     if (type(queueId) ~= "string") then return false end
     if (action ~= "start") then return false end
 
-    -- Validate against registry
-    local soundConfig = soundRegistry[queueId] or triedSounds[queueId]
+    -- Only sounds of the config, never one the client names
+    local soundConfig = getReactionSound(plyId, queueId) or triedSounds[queueId]
     if (not soundConfig) then
-        Z.debug("^1[zyke_status] Rejected reaction sound request from " .. tostring(plyId) .. " — unregistered queueId: " .. tostring(queueId) .. "^7")
+        Z.debug("^1[zyke_status] Rejected reaction sound request from " .. tostring(plyId) .. " — no sound for queueId: " .. tostring(queueId) .. "^7")
         return false
     end
 

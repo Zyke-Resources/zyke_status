@@ -223,7 +223,7 @@ local function readMix(value)
     }
 end
 
--- After a status changed here: its drain, the sounds it may play and the substances there are
+-- After a status changed here: its drain and the substances there are
 ---@param name string
 local function refreshStatus(name)
     local primary, secondary = SeparateStatusName(name)
@@ -231,7 +231,6 @@ local function refreshStatus(name)
     if (Config.Status[primary][secondary] and secondary ~= "base") then EnsureSubStatus(primary, secondary) end
 
     RefreshStatusTimeouts(primary)
-    BuildReactionSounds()
 end
 
 ---@param kind "status" | "mix"
