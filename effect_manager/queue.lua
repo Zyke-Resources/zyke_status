@@ -420,10 +420,12 @@ RegisterNetEvent("zyke_status:OnQueueUpdated", function()
         -- If we have a threshold at 0, that means there is no active threshold, and we can skip the check if so
         -- if we have a threshold set, we check if our total duration is greater than the threshold
         -- If we run a effect via other means like a status, it will run the AddToQueue function without a threshold, which sets it to 0 and will force-start all effects
+        -- With nothing left to wait for, the loop goes on to its end
         if (
             not hasActivatedEffects
             and thresholdToActivate ~= 0
-            and thresholdToActivate > Cache.directEffectsTotalDuration
+            and thresholdToActivate > (Cache.directEffectsTotalDuration or 0)
+            and next(queues)
         ) then goto continue end
 
         hasActivatedEffects = true
@@ -512,6 +514,7 @@ function ClearEffectQueue()
 
     -- Reset the cached effects, to avoid timing issues
     prevEffects = {}
+    thresholdToActivate = 0
 end
 
 ---@return string[]
