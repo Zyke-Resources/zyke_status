@@ -11,6 +11,7 @@ local runningAddition = 10 -- 10% EXTRA chance to stumble, added on top of baseC
 
 -- Track the active value, so that we can have different roll chances based on your high
 local value = 0.0
+local isRolling = false
 
 RegisterQueueKey("stumble", {
     ---@param val StumbleValue | number
@@ -41,6 +42,11 @@ RegisterQueueKey("stumble", {
     onStart = function(val)
         value = val.value
 
+        -- The last thread is still in its wait after a short break, it goes on with the new value
+        if (isRolling) then return end
+
+        isRolling = true
+
         CreateThread(function()
             while (value ~= 0.0) do
 				local stumbleRoll = math.random(1, 10000) / 100 -- 2 decimal support
@@ -65,14 +71,13 @@ RegisterQueueKey("stumble", {
 
 				Wait(1000)
             end
+
+            isRolling = false
         end)
     end,
 	---@param val StumbleValue
 	onTick = function(val)
 		value = val.value
-	end,
-	onStop = function()
-		value = 0.0
 	end,
     reset = function()
         value = 0.0
