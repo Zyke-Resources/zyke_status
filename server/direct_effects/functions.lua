@@ -55,6 +55,9 @@ end
 ---@param effects DirectEffectInput[]
 ---@param activationThreshold? integer | "prev" @"prev" to keep, nil/0 to restore, integer to set
 function AddDirectEffect(plyId, effects, activationThreshold)
+	local plyEffects = Cache.directEffects[plyId]
+	if (not plyEffects) then return end
+
 	Z.debug(("[DirectEffects] Adding %s effect(s) for %s"):format(#effects, plyId))
 
 	-- When adding an effect, we may already have a similar one in here
@@ -133,6 +136,8 @@ function AddDirectEffect(plyId, effects, activationThreshold)
 						-- If they're close enough to eachother, we merge them
 						if (canMergeValues(newVal, currVal)) then
 							local newDur = effect.duration + effects[i].duration
+
+							break
 							plyEffects[effects[i].name][j] = {value = newVal, duration = newDur}
 							hasAdded = true
 						end
@@ -176,7 +181,9 @@ CreateThread(function()
 
 			local queueKeysRemoved = {}
 			local plyEffects = Cache.directEffects[plyId]
-			local toRemove = waitInterval / 1000
+				-- Every effect runs at the same time, so each loses the whole interval
+				local toRemove = waitInterval / 1000
+
 
 			for queueKey, directEffectData in pairs(plyEffects) do
 				local removedIdxs = 0
