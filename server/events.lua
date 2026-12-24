@@ -32,37 +32,53 @@ if (Config.Settings.stressEvents.relieveStress == true) then
     end)
 end
 
-if (EXTERNAL_RESOURCES["wasabi_ambulance"] == false and EXTERNAL_RESOURCES["wasabi_ambulance_v2"] == false) then
-    -- txAdmin event for healing a player
-    ---@param eventData {id: integer}
-    AddEventHandler("txAdmin:events:healedPlayer", function(eventData)
-        if (GetInvokingResource() ~= "monitor") then return end -- Validate that the request is actually from tx
-        if (type(eventData) ~= "table" or type(eventData.id) ~= "number") then return end
+-- Asked when it matters, the ambulance resource may start after us
+---@param name string
+---@return boolean
+local function isRunning(name)
+    local state = GetResourceState(name)
 
-        Z.debug("[txAdmin] Healing player", eventData.id)
-        HealPlayer(eventData.id)
-    end)
+    return state == "started" or state == "starting"
 end
 
-if (EXTERNAL_RESOURCES["wasabi_ambulance_v2"]) then
-    -- Track previous dead state per player so we only heal on actual revive (true -> false),
-    -- not on initial state setup (nil -> false) which fires when a player first connects
-    local playerWasDead = {}
+-- txAdmin event for healing a player, or everyone with the id -1
+---@param eventData {id: integer}
+AddEventHandler("txAdmin:events:healedPlayer", function(eventData)
+    if (GetInvokingResource() ~= "monitor") then return end -- Validate that the request is actually from tx
+    if (type(eventData) ~= "table" or type(eventData.id) ~= "number") then return end
 
-    AddStateBagChangeHandler("isDead", nil, function(bagName, key, value)
-        local playerId = GetPlayerFromStateBagName(bagName)
-        if (playerId == 0) then return end
+    -- Wasabi handles the event itself, and we catch Wasabi's own events
+    if (isRunning("wasabi_ambulance") or isRunning("wasabi_ambulance_v2")) then return end
 
-        if (playerWasDead[playerId] and value == false) then
-            playerWasDead[playerId] = nil
-            Z.debug("[Compat] wasabi_ambulance_v2 isDead changed to false for player", playerId)
-            HealPlayer(playerId)
-        elseif (value == true) then
-            playerWasDead[playerId] = true
-        end
-    end)
+    Z.debug("[txAdmin] Healing player", eventData.id)
 
-    AddEventHandler("playerDropped", function()
-        playerWasDead[source] = nil
-    end)
-end
+    if (eventData.id ~= -1) then return HealPlayer(eventData.id) end
+
+    for _, player in ipairs(GetPlayers()) do
+        HealPlayer(tonumber(player) --[[@as integer]])
+    end
+end)
+
+-- Track previous dead state per player so we only heal on actual revive (true -> false),
+-- not on initial state setup (nil -> false) which fires when a player first connects
+local playerWasDead = {}
+
+AddStateBagChangeHandler("isDead", nil, function(bagName, key, value)
+    if (not isRunning("wasabi_ambulance_v2")) then return end
+
+    local playerId = GetPlayerFromStateBagName(bagName)
+    if (playerId == 0) then return end
+
+    if (playerWasDead[playerId] and value == false) then
+        playerWasDead[playerId] = nil
+
+        Z.debug("[Compat] wasabi_ambulance_v2 isDead changed to false for player", playerId)
+        HealPlayer(playerId)
+    elseif (value == true) then
+        playerWasDead[playerId] = true
+    end
+end)
+
+AddEventHandler("playerDropped", function()
+    playerWasDead[source] = nil
+end)

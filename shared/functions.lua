@@ -4,28 +4,6 @@
     If you wish to grab a multi, such as addiction, you have to do GetStatus("addiction", "weed")
 ]]
 
--- Track external resources that you use, so we can alter our behaviour
--- For example, wasabi_ambulance already handled the txmadin events
--- Because of our compatibility approach, we will just let wasabi handle this, and catch Wasabi events
-EXTERNAL_RESOURCES = {
-    ["wasabi_ambulance"] = false,
-    ["wasabi_ambulance_v2"] = false
-}
-
-local detectionOrder = {
-    "wasabi_ambulance_v2",
-    "wasabi_ambulance"
-}
-
-for i = 1, #detectionOrder do
-    local name = detectionOrder[i]
-    local resState = GetResourceState(name)
-
-    if (resState == "started" or resState == "starting") then
-        EXTERNAL_RESOURCES[name] = true
-    end
-end
-
 -- Whether the framework keeps hunger, thirst and stress in the player metadata (the QBCore shape), false for the
 -- esx_status shape and nil for a framework the library does not support
 ---@type boolean?
